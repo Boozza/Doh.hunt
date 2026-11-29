@@ -453,6 +453,20 @@ setTimeout(bkMark,1500);document.addEventListener('visibilitychange',()=>{if(!do
 {const _bk=window.bkNote||null;if(typeof bkNote==='function'){const o=bkNote;bkNote=function(){o();try{bkMark()}catch(e){}}}}
 
 // start on Map
+// v52 · map tools collapsed by default (one toggle button), expand on tap
+{const mt=document.querySelector('.maptools');if(mt&&!document.getElementById('mt-tog')){const b=document.createElement('button');b.id='mt-tog';b.title='Map tools';
+const ic=o=>o?'<svg class="pxi" viewBox="0 0 7 7" width="16" height="16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h1v1H0zM6 0h1v1H6zM1 1h1v1H1zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM4 4h1v1H4zM1 5h1v1H1zM5 5h1v1H5zM0 6h1v1H0zM6 6h1v1H6z"/></svg>':'<svg class="pxi" viewBox="0 0 3 11" width="8" height="22" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h3v3H0zM0 4h3v3H0zM0 8h3v3H0z"/></svg>';
+const set=col=>{H.classList.toggle('mt-col',col);b.innerHTML=ic(!col);b.classList.toggle('on',!col);b.setAttribute('aria-expanded',String(!col));b.setAttribute('aria-label',col?'Show map tools':'Hide map tools')};
+b.onclick=()=>set(!H.classList.contains('mt-col'));mt.prepend(b);set(true)}}
+// v52 · hunt base follows the trip's hotel when the trip changes (e.g. Element → Moxy Munich Airport)
+function tripHotelSync(){try{if(!(TRIP&&city&&TRIP.city===city.code&&TRIP.hotel&&isFinite(TRIP.hotel.lat)&&isFinite(TRIP.hotel.lon)))return false;const th=TRIP.hotel;
+  if(HOTEL&&Math.abs(HOTEL.lat-th.lat)<1e-5&&Math.abs(HOTEL.lon-th.lon)<1e-5)return false;
+  HOTEL={lat:+th.lat,lon:+th.lon,name:th.name||'Hotel'};try{localStorage.setItem('hp_hotel_'+city.code,JSON.stringify(HOTEL))}catch(e){}
+  applyStart();renderHotel();try{route=null;$('result').hidden=true;refresh()}catch(e){}return true}catch(e){return false}}
+{const _lh=loadHotel;loadHotel=function(){_lh();tripHotelSync()}}
+{const _st2=setTrip;setTrip=function(t){_st2(t);tripHotelSync()}}
+setTimeout(tripHotelSync,800);
+
 navMark('map');setTimeout(()=>{try{setSheet(MF.st||'peek')}catch(e){}},0);
 addEventListener('resize',()=>{try{setSheet(MF.st)}catch(e){}});
 })();
