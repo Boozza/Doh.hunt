@@ -1043,7 +1043,7 @@ function draw(){
     if(fl){drawAlien(ctx,x,y,cs*.7,'#6b7399',.75);continue}
     drawAlien(ctx,x,y,cs,ptColor(i[3]));
     if(st!=='ok'){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(x-hw-3,y-hh-3,hw*2+6,hh*2+6);ctx.setLineDash([])}
-    if(order&&order.has(i[0])){ctx.fillStyle='#0a0d1c';ctx.font='bold 10px "IBM Plex Mono",monospace';const n=String(order.get(i[0]));ctx.fillStyle='#fff';ctx.strokeStyle='#0a0d1c';ctx.lineWidth=3;ctx.strokeText(n,x+r0+2,y-r0);ctx.fillText(n,x+r0+2,y-r0)}
+    if(order&&order.has(i[0])){ctx.fillStyle='#0a0d1c';ctx.font='bold 10px "IBM Plex Mono",monospace';const n=String(order.get(i[0]))+(view.k>=9000?' · '+i[0]:'');ctx.fillStyle='#fff';ctx.strokeStyle='#0a0d1c';ctx.lineWidth=3;ctx.strokeText(n,x+r0+2,y-r0);ctx.fillText(n,x+r0+2,y-r0)}
     if(selected&&selected[0]===i[0]){ctx.strokeStyle='#ffd90f';ctx.lineWidth=2;ctx.strokeRect(x-hw-6,y-hh-6,hw*2+12,hh*2+12)}
   }
   for(const i of city.inv){const c=recentCh(i[0]);if(!c||!visible(i))continue;const [x,y]=px(i[1],i[2]);if(x<-20||y<-20||x>W+20||y>H+20)continue;

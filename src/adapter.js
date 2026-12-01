@@ -42,7 +42,7 @@ function draw(){
     const dead=st==='destroyed'||st==='hidden';
     const zf=Math.max(.8,Math.min(1.4,(LM.getZoom()-12)/4+.8)),cs=alienCell(i[3])*zf*(fl||dead?.7:1);
     const m=new AlienM([i[1],i[2]],{renderer:LR,radius:4.5*cs+2,cell:cs,sel:!!(selected&&selected[0]===i[0]),dash:st==='damaged'||st==='degraded',fillColor:dead?'#59607f':fl?'#6b7399':ptColor(i[3]),fillOpacity:fl||dead?.7:1,interactive:false}).addTo(LInv);
-    if(order&&order.has(i[0]))m.bindTooltip(String(order.get(i[0])),{permanent:true,direction:'right',className:'rnum',offset:[6,0]});
+    if(order&&order.has(i[0]))m.bindTooltip(String(order.get(i[0]))+(LM.getZoom()>=14?' · '+i[0]:''),{permanent:true,direction:'right',className:'rnum',offset:[6,0]});
     else if(LM.getZoom()>=14&&!dead)LBLC.push({i,m});    const rc=recentCh(i[0]);if(rc){const col=CH_COL[rc.type]||'#fff';L.circleMarker([i[1],i[2]],{renderer:LR,radius:14,weight:3,color:col,fill:false,interactive:false}).addTo(LInv);
       L.marker([i[1],i[2]],{icon:L.divIcon({className:'',html:'<div class="chb" style="background:'+col+'">'+(rc.type==='destroyed'?'✕':(rc.type==='degraded'||rc.type==='damaged')?'!':'↑')+'</div>',iconSize:[16,16],iconAnchor:[-6,22]}),interactive:false,keyboard:false}).addTo(LInv)}
   }
