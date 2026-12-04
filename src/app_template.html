@@ -536,7 +536,10 @@ let db=null, unsub=null, writing=false, pendingWrite=false, canWrite=true;
 const sel=$('city');
 // a city is "mine" when the official gallery lists it OR you have flashed at least one invader there
 const isMine=c=>{if(c.mine!=null)return true;try{return flashedOf(c.code).size>0}catch(e){return false}};
-function opt(c){const o=document.createElement('option');o.value=c.code;o.textContent=c.name+' ('+c.inv.length+')';return o;}
+// v8.0 · city picker shows what is still huntable (working + damaged, not destroyed or hidden), updated with every flash
+function huntableN(c){const f=flashedOf(c.code);return c.inv.filter(i=>(i[4]==='ok'||i[4]==='damaged'||i[4]==='unknown')&&!f.has(i[0])).length}
+function opt(c){const o=document.createElement('option');o.value=c.code;o.textContent=c.name+' ('+huntableN(c)+')';return o;}
+function refreshCityCounts(){try{const s=sel;if(!s)return;[...s.options].forEach(o=>{const c=DATA.cities.find(x=>x.code===o.value);if(c)o.textContent=c.name+' ('+huntableN(c)+')'})}catch(e){}}
 let MINEKEY='';
 function buildCitySel(){const mine=DATA.cities.filter(isMine),others=DATA.cities.filter(c=>!isMine(c));const key=mine.map(c=>c.code).join(',');if(key===MINEKEY)return;MINEKEY=key;
   const v=sel.value;sel.innerHTML='';const g1=document.createElement('optgroup');g1.label='My cities';mine.forEach(c=>g1.appendChild(opt(c)));
@@ -755,7 +758,7 @@ function renderHuntEnd(){
   o.classList.add('endfull');
   drawCard($('h-card'),HUNT);
   $('h-save').onclick=async()=>{if(await saveCard(HUNT))$('h-save').textContent='✓ Saved'};
-  const close=async()=>{try{HUNT.got.forEach(id=>dayLogAdd(HUNT.city,id,true))}catch(e){}const s=Object.assign({},HUNT,{id:HUNT.date+'-'+HUNT.city+'-'+HUNT.t0});if(db&&canWrite&&HUNT.got.length){try{await db.doc('sessions/'+s.id).set(s)}catch(e){}}HUNT=null;try{localStorage.removeItem('hp_hunt')}catch(e){};o.hidden=true;$('resume').hidden=true;refresh()};
+  const close=async()=>{try{HUNT.got.forEach(id=>dayLogAdd(HUNT.city,id,true))}catch(e){}const s=Object.assign({},HUNT,{id:HUNT.date+'-'+HUNT.city+'-'+HUNT.t0});if(db&&canWrite&&HUNT.got.length){try{await db.doc('sessions/'+s.id).set(s)}catch(e){}}HUNT=null;try{localStorage.removeItem('hp_hunt')}catch(e){};o.hidden=true;$('resume').hidden=true;refresh();setTimeout(()=>toast('Hunt saved. Netlify and Claude versions don\'t sync – back up now: Me → Data → Back up.'),400)};
   $('h-done').onclick=close;$('h-x').onclick=close;
 }
 // ---------- story card
@@ -1592,7 +1595,7 @@ function syncFixUI(){const l=$('fixroute-l');if(!l)return;const r=city&&routeFor
   else if(t&&t.city&&t.route&&t.route.ids){const all=routeLS();if(JSON.stringify(all[t.city])!==JSON.stringify(t.route)){all[t.city]=t.route;try{localStorage.setItem('hp_routes',JSON.stringify(all))}catch(e){}}}
   const r=_st.call(this,t);try{syncFixUI()}catch(e){}return r}}
 {const _lc=loadCity;loadCity=function(){const r=_lc.apply(this,arguments);try{syncFixUI()}catch(e){}return r}}
-{const _rf=refresh;refresh=function(){const r=_rf.apply(this,arguments);try{syncFixUI()}catch(e){}return r}}
+{const _rf=refresh;refresh=function(){const r=_rf.apply(this,arguments);try{syncFixUI()}catch(e){}try{refreshCityCounts()}catch(e){}return r}}
 {const _rp=runPlan;runPlan=function(){const fr=$('fixroute'),r=city&&routeFor(city.code);if(r&&fr&&fr.checked&&!$('fixroute-l').hidden){DAYS=null;return plan({fixed:r})}return _rp.apply(this,arguments)};$('plan').onclick=runPlan}
 function importRouteHash(txt){const fromHash=txt==null;let h=fromHash?(location.hash||''):String(txt).trim();if(!fromHash){const k=h.indexOf('#');h=k>=0?h.slice(k):(/route=/.test(h)?'#'+h.replace(/^[^?]*\?/,''):'#route='+h.replace(/\s+/g,','))}const m=h.match(/(?:^#|&)route=([^&]+)/);if(!m)return false;
   const ids=decodeURIComponent(m[1]).split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
