@@ -387,6 +387,7 @@ html.mf .leaflet-top{top:var(--hb,60px)}
       </div>
 
       <div class="tabbody" id="p-plan">
+        <details class="fold" id="adjust"><summary>Adjust</summary>
         <div class="hotelbox">
           <div class="inline" style="justify-content:space-between"><span class="lbl"><svg class="pxg" viewBox="0 0 12 12" width="14" height="14" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM0 1h1v1h-1zM11 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM11 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1z"/></svg> Hotel / base</span><span class="note" id="hotelname">not set</span></div>
           <div class="inline">
@@ -432,9 +433,10 @@ html.mf .leaflet-top{top:var(--hb,60px)}
         </div>
         <div class="field"><label for="days">Days (trip planner: one route per day from the same start)</label><input id="days" type="number" min="1" max="7" value="1" style="width:96px"></div>
         <label class="check"><input type="checkbox" id="loop" checked> Loop back to start</label><label class="check" id="endhotel-l"><input type="checkbox" id="endhotel"> Finish at my hotel</label>
+        </details>
         <label class="check" id="fixroute-l" hidden><input type="checkbox" id="fixroute" checked> Follow my trip route <span class="note" id="fixroute-n"></span></label>
         <label class="check"><input type="checkbox" id="dmg" checked> Include damaged pieces</label>
-        <button class="go" id="plan">PLAN MY HUNT</button>
+        <button class="go" id="plan">PLAN TODAY</button>
         <div class="result" id="result" hidden></div>
       </div>
 
@@ -550,7 +552,7 @@ sel.addEventListener('change',()=>{try{localStorage.setItem('hp_city',sel.value)
 const MF={on:true,st:'peek'};try{MF.on=localStorage.getItem('hp_layout')!=='classic'}catch(e){}
 (function mfBuild(){const P=document.querySelector('.panel');if(!P)return;
   const h=document.createElement('button');h.className='mfhandle';h.id='mf-handle';h.setAttribute('aria-label','Expand or collapse the panel');h.innerHTML='<i></i><span class="mfver">'+(($('appver')||{}).textContent||'')+'</span>';
-  const q=document.createElement('div');q.className='mfquick';q.innerHTML='<button class="mfpill" id="mf-pill" aria-label="Score"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10.5" stroke="var(--line)" stroke-width="5" fill="none"/><circle id="mf-ring" cx="14" cy="14" r="10.5" stroke="var(--cyan)" stroke-width="5" fill="none" stroke-dasharray="0 66" transform="rotate(-90 14 14)"/></svg><span id="mf-ptxt">–</span></button><button class="mfgo" id="mf-go">PLAN ▶</button>';
+  const q=document.createElement('div');q.className='mfquick';q.innerHTML='<button class="mfpill" id="mf-pill" aria-label="Score"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10.5" stroke="var(--line)" stroke-width="5" fill="none"/><circle id="mf-ring" cx="14" cy="14" r="10.5" stroke="var(--cyan)" stroke-width="5" fill="none" stroke-dasharray="0 66" transform="rotate(-90 14 14)"/></svg><span id="mf-ptxt">–</span></button><button class="mfgo" id="mf-go">PLAN TODAY ▶</button>';
   P.prepend(q);P.prepend(h);
   const ft=document.createElement('button');ft.id='mf-filt';ft.title='Filters & legend';ft.setAttribute('aria-label','Show filters and legend');ft.setAttribute('aria-expanded','false');
   ft.innerHTML='<svg class="pxi" viewBox="0 0 9 8" width="18" height="16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M0 0h9v1H0zM1 1h1v1H1zM7 1h1v1H7zM2 2h1v1H2zM6 2h1v1H6zM3 3h1v1H3zM5 3h1v1H5zM4 4h1v3H4z"/></svg>';
@@ -573,7 +575,7 @@ const MF={on:true,st:'peek'};try{MF.on=localStorage.getItem('hp_layout')!=='clas
 function mfPill(){const l=$('s-left'),p=$('s-pts'),f=$('s-flashed'),a=$('s-active');if(!l||!$('mf-ptxt'))return;
   $('mf-ptxt').innerHTML=`${l.textContent} LEFT · ${p.textContent} PTS<small>${f.textContent} flashed of ${a.textContent} still up</small>`;
   const fa=+f.textContent.replace(/\D/g,'')||0,aa=+a.textContent.replace(/\D/g,'')||0;const pct=aa?Math.min(1,fa/(fa+(+l.textContent.replace(/\D/g,'')||0))):0;$('mf-ring').setAttribute('stroke-dasharray',`${(pct*66).toFixed(1)} 66`)}
-function mfGoLabel(){const g=$('mf-go');if(g)g.textContent=route&&!$('result').hidden?'START ▶':'PLAN ▶'}
+function mfGoLabel(){const g=$('mf-go');if(g)g.textContent=route&&!$('result').hidden?'START ▶':'PLAN TODAY ▶'}
 function mfApply(){document.documentElement.classList.toggle('mf',MF.on);if(MF.on)setSheet(MF.st);else document.documentElement.style.removeProperty('--sheet-h');try{localStorage.setItem('hp_layout',MF.on?'map':'classic')}catch(e){}}
 mfApply();
 /* ---- v41 · world overview ---- */
