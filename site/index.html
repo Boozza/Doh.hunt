@@ -828,7 +828,7 @@ const sel=$('city');
 // a city is "mine" when the official gallery lists it OR you have flashed at least one invader there
 const isMine=c=>{if(c.mine!=null)return true;try{return flashedOf(c.code).size>0}catch(e){return false}};
 // v8.0 · city picker shows what is still huntable (working + damaged, not destroyed or hidden), updated with every flash
-function huntableN(c){const f=flashedOf(c.code);return c.inv.filter(i=>(i[4]==='ok'||i[4]==='damaged'||i[4]==='unknown')&&!f.has(i[0])).length}
+function huntableN(c){let f;try{f=flashedOf(c.code)}catch(e){return c.inv.length}return c.inv.filter(i=>(i[4]==='ok'||i[4]==='damaged'||i[4]==='unknown')&&!f.has(i[0])).length}
 function opt(c){const o=document.createElement('option');o.value=c.code;o.textContent=c.name+' ('+huntableN(c)+')';return o;}
 function refreshCityCounts(){try{const s=sel;if(!s)return;[...s.options].forEach(o=>{const c=DATA.cities.find(x=>x.code===o.value);if(c)o.textContent=c.name+' ('+huntableN(c)+')'})}catch(e){}}
 let MINEKEY='';
@@ -943,6 +943,7 @@ const EXCL=new Set(); let MISSING=new Set(); let PHOTOS={}; let SESSIONS=[];
 try{JSON.parse(localStorage.getItem('hp_missing')||'[]').forEach(x=>MISSING.add(x))}catch(e){}
 function toast(msg,undo){const t=$('toast');t.innerHTML=escapeHtml(msg)+(undo?' <button class="btn" id="t-undo">Undo</button>':'');t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,undo?6000:3000);if(undo)$('t-undo').onclick=()=>{undo();t.hidden=true}}
 async function saveMissing(){const ids=[...MISSING];try{localStorage.setItem('hp_missing',JSON.stringify(ids))}catch(e){};if(db&&canWrite){try{await db.doc('missing/all').set({ids})}catch(e){}}}
+let allFlashed={}; // code -> Set (declared early: the city picker reads it at start-up)
 // v8.0 · "Blocked for now" (e.g. scaffolding): still counted as active, skipped by planning and hunt mode, re-check after 30 days
 let BLOCKED={};try{BLOCKED=JSON.parse(localStorage.getItem('hp_blocked')||'{}')||{}}catch(e){}
 const isBlocked=id=>!!BLOCKED[id];
@@ -1192,7 +1193,6 @@ $('t-news').addEventListener('click',()=>{seenSync();renderNews();setTimeout(()=
 setInterval(()=>{if(db&&!seenDbOn){seenSync()}},3000);
 // ---------- score
 const SPACE={code:'SPACE',name:'Space',inv:[['SPACE_02',0,0,100,'ok',''],['SPACE_01',0,0,0,'hidden','']]};
-let allFlashed={}; // code -> Set
 let ADJ={}; // code -> extra pts not in community data
 function flashedOf(code){if(city&&code===city.code)return flashed;if(allFlashed[code])return allFlashed[code];try{return new Set(JSON.parse(localStorage.getItem('hp_fl_'+code)||'[]'))}catch(e){return new Set()}}
 function renderScore(){
@@ -2421,8 +2421,8 @@ function renderMeHub(){const h=$('mehub');if(!h)return;
   <div class="mesec"><b>Blocked for now</b></div>
   <div class="merows">${Object.entries(BLOCKED).sort((a,b)=>a[1].d.localeCompare(b[1].d)).map(([id,v])=>{const age=Math.floor((Date.now()-Date.parse(v.d))/864e5);return `<div class="mrow"><span class="mtx"><b>${escapeHtml(id)}</b><span>blocked ${v.d}${age>=30?' · check again?':''}</span></span><button class="btn" data-unblock="${escapeHtml(id)}">Back in play</button></div>`}).join('')||'<p class="note">Nothing blocked.</p>'}</div>
   <div class="mesec"><b>Data</b><button class="btn" data-go="backup">Back up ›</button></div>`;
-  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='backup')navGo('me','t-mark');else navGo(k)})}
-  h.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{setBlocked(b.dataset.unblock,false);renderMeHub();try{draw()}catch(e){}})
+  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='backup')navGo('me','t-mark');else navGo(k)});
+  h.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{setBlocked(b.dataset.unblock,false);renderMeHub();try{draw()}catch(e){}})}
 navMark('map');setTimeout(()=>{try{setSheet(MF.st||'peek')}catch(e){}},0);
 addEventListener('resize',()=>{try{setSheet(MF.st)}catch(e){}});
 })();

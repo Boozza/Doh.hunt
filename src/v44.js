@@ -505,8 +505,8 @@ function renderMeHub(){const h=$('mehub');if(!h)return;
   <div class="mesec"><b>Blocked for now</b></div>
   <div class="merows">${Object.entries(BLOCKED).sort((a,b)=>a[1].d.localeCompare(b[1].d)).map(([id,v])=>{const age=Math.floor((Date.now()-Date.parse(v.d))/864e5);return `<div class="mrow"><span class="mtx"><b>${escapeHtml(id)}</b><span>blocked ${v.d}${age>=30?' · check again?':''}</span></span><button class="btn" data-unblock="${escapeHtml(id)}">Back in play</button></div>`}).join('')||'<p class="note">Nothing blocked.</p>'}</div>
   <div class="mesec"><b>Data</b><button class="btn" data-go="backup">Back up ›</button></div>`;
-  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='backup')navGo('me','t-mark');else navGo(k)})}
-  h.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{setBlocked(b.dataset.unblock,false);renderMeHub();try{draw()}catch(e){}})
+  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='backup')navGo('me','t-mark');else navGo(k)});
+  h.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{setBlocked(b.dataset.unblock,false);renderMeHub();try{draw()}catch(e){}})}
 navMark('map');setTimeout(()=>{try{setSheet(MF.st||'peek')}catch(e){}},0);
 addEventListener('resize',()=>{try{setSheet(MF.st)}catch(e){}});
 })();
