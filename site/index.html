@@ -915,7 +915,7 @@ function renderFilters(){if(!city)return;const n={up:0,damaged:0,flashed:0,dead:
 // ---------- helpers
 const isActive=i=>i[4]==='ok'||i[4]==='damaged'||i[4]==='unknown';
 const numOf=id=>{const m=id.match(/_(\d+)$/);return m?parseInt(m[1],10):null};
-function candidates(){const dmg=$('dmg').checked;return city.inv.filter(i=>!flashed.has(i[0])&&!EXCL.has(i[0])&&!MISSING.has(i[0])&&(i[4]==='ok'||(dmg&&(i[4]==='damaged'||i[4]==='unknown'))));}
+function candidates(){const dmg=$('dmg').checked;return city.inv.filter(i=>!flashed.has(i[0])&&!EXCL.has(i[0])&&!MISSING.has(i[0])&&!isBlocked(i[0])&&(i[4]==='ok'||(dmg&&(i[4]==='damaged'||i[4]==='unknown'))));}
 function photos(id){return 'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(id+' space invader')}
 function gmapsPoint(lat,lon){return `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`}
 function gmapsLegs(pts){ // pts: [[lat,lon],...] in order
@@ -943,6 +943,11 @@ const EXCL=new Set(); let MISSING=new Set(); let PHOTOS={}; let SESSIONS=[];
 try{JSON.parse(localStorage.getItem('hp_missing')||'[]').forEach(x=>MISSING.add(x))}catch(e){}
 function toast(msg,undo){const t=$('toast');t.innerHTML=escapeHtml(msg)+(undo?' <button class="btn" id="t-undo">Undo</button>':'');t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,undo?6000:3000);if(undo)$('t-undo').onclick=()=>{undo();t.hidden=true}}
 async function saveMissing(){const ids=[...MISSING];try{localStorage.setItem('hp_missing',JSON.stringify(ids))}catch(e){};if(db&&canWrite){try{await db.doc('missing/all').set({ids})}catch(e){}}}
+// v8.0 · "Blocked for now" (e.g. scaffolding): still counted as active, skipped by planning and hunt mode, re-check after 30 days
+let BLOCKED={};try{BLOCKED=JSON.parse(localStorage.getItem('hp_blocked')||'{}')||{}}catch(e){}
+const isBlocked=id=>!!BLOCKED[id];
+async function saveBlocked(){try{localStorage.setItem('hp_blocked',JSON.stringify(BLOCKED))}catch(e){};if(db&&canWrite){try{await db.doc('blocked/all').set({map:BLOCKED})}catch(e){}}}
+function setBlocked(id,on,note){if(on)BLOCKED[id]={d:TODAY(),n:note||''};else delete BLOCKED[id];saveBlocked();try{refresh()}catch(e){}}
 const DIRS=['N','NE','E','SE','S','SW','W','NW'];
 function bearing(a,b){const y=Math.sin((b[1]-a[1])*Math.PI/180)*Math.cos(b[0]*Math.PI/180),x=Math.cos(a[0]*Math.PI/180)*Math.sin(b[0]*Math.PI/180)-Math.sin(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.cos((b[1]-a[1])*Math.PI/180);return (Math.atan2(y,x)*180/Math.PI+360)%360}
 const navTo=(lat,lon)=>`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${lat},${lon}`;
@@ -1000,12 +1005,13 @@ function renderHunt(){
   <a class="go h-nav" href="https://www.google.com/maps/dir/?api=1&travelmode=${GMODE[LG.m]}&destination=${i[1]},${i[2]}" target="_blank" rel="noopener">▶ NAVIGATE ${LEGICON[LG.m]}</a>
   ${LG.m!=='walk'?`<a class="btn" style="justify-content:center" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${i[1]},${i[2]}" target="_blank" rel="noopener">${pxi('walk',14)} Walk there instead</a>`:''}
   <div class="h-acts"><button class="h-big g" id="h-fl">✓ GOT IT</button><button class="h-big r" id="h-miss">✗ NOT THERE</button></div>
-  <details class="fold h-more"><summary>More ⋯</summary><div class="h-acts small"><button class="btn" id="h-skip">Skip ›</button><button class="btn" id="h-photo">📷 My photo</button><button class="btn mic" id="h-mic">🎤 Say a number</button><a class="btn" href="${photos(i[0])}" target="_blank" rel="noopener">Look it up ↗</a><button class="btn" id="h-tired">${hc.travel==='walk'||hc.maxWalk>0.6?'🥱 Tired: ride more':pxi('walk',14)+' Back to walking'}</button><button class="btn" id="h-end">End hunt</button></div></details>
+  <details class="fold h-more"><summary>More ⋯</summary><div class="h-acts small"><button class="btn" id="h-skip">Skip ›</button><button class="btn" id="h-blk">⛔ Blocked</button><button class="btn" id="h-photo">📷 My photo</button><button class="btn mic" id="h-mic">🎤 Say a number</button><a class="btn" href="${photos(i[0])}" target="_blank" rel="noopener">Look it up ↗</a><button class="btn" id="h-tired">${hc.travel==='walk'||hc.maxWalk>0.6?'🥱 Tired: ride more':pxi('walk',14)+' Back to walking'}</button><button class="btn" id="h-end">End hunt</button></div></details>
   <div class="note" id="h-heard"></div>`;
   $('h-close').onclick=()=>{o.hidden=true;$('resume').hidden=false};
   $('h-fl').onclick=()=>huntFlash(i[0]);
   $('h-miss').onclick=()=>huntMiss(i[0]);
   $('h-skip').onclick=()=>{HUNT.skipped.push(i[0]);HUNT.idx++;saveHunt();renderHunt()};
+  $('h-blk').onclick=()=>{setBlocked(i[0],true);HUNT.skipped.push(i[0]);HUNT.idx++;saveHunt();renderHunt();toast(i[0]+' blocked for now – re-check it in Me')};
   $('h-photo').onclick=()=>pickPhoto(i[0],renderHunt);
   $('h-end').onclick=()=>{HUNT.idx=HUNT.stops.length;saveHunt();renderHunt()};
   $('h-tired').onclick=()=>{const tired=hc.travel==='walk'||hc.maxWalk>0.6;HUNT.cfg=tired?{travel:hc.travel==='taxi'?'taxi':'transit',maxWalk:0.5,v:hc.v,prev:hc}:(hc.prev||{travel:'walk',maxWalk:1,v:hc.v});replanFromHere(tired?'Tired mode: walks over 500 m by transit/taxi.':'Back to your normal pace.')};
@@ -1143,6 +1149,7 @@ function initField(){
   renderGallery();renderSessions();
   if(!db)return;
   db.doc('missing/all').onSnapshot(s=>{const v=s.exists?s.data():null;if(v&&Array.isArray(v.ids)){MISSING=new Set(v.ids);try{localStorage.setItem('hp_missing',JSON.stringify(v.ids))}catch(e){}}},()=>{});
+  db.doc('blocked/all').onSnapshot(s=>{const v=s.exists?s.data():null;if(v&&v.map&&typeof v.map==='object'){BLOCKED=v.map;try{localStorage.setItem('hp_blocked',JSON.stringify(BLOCKED))}catch(e){};try{draw()}catch(e){}}},()=>{});
   db.collection('photos').onSnapshot(s=>{PHOTOS={};s.docs.forEach(d=>{PHOTOS[d.id]=d.data()});renderGallery();if(selected&&!$('card').hidden)showCard(selected)},()=>{});
   db.collection('sessions').onSnapshot(s=>{SESSIONS=s.docs.map(d=>d.data()).sort((a,b)=>(b.t0||0)-(a.t0||0));renderSessions()},()=>{});
 }
@@ -1357,6 +1364,7 @@ function draw(){
     const [x,y]=px(i[1],i[2]); if(x<-20||y<-20||x>W+20||y>H+20)continue;
     const zs=Math.max(.75,Math.min(1.6,r0/6)),cs=alienCell(i[3])*zs,hw=4.5*cs,hh=3*cs;
     if(fl){drawAlien(ctx,x,y,cs*.7,'#6b7399',.75);continue}
+    if(isBlocked(i[0])){drawAlien(ctx,x,y,cs*.8,'#7d8698',.5);ctx.fillStyle='#ffd90f';ctx.fillRect(x+hw-2,y-hh-7,6,5);ctx.strokeStyle='#ffd90f';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x+hw+1,y-hh-7,2.5,Math.PI,0);ctx.stroke();continue}
     drawAlien(ctx,x,y,cs,ptColor(i[3]));
     if(st!=='ok'){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(x-hw-3,y-hh-3,hw*2+6,hh*2+6);ctx.setLineDash([])}
     if(order&&order.has(i[0])){ctx.fillStyle='#0a0d1c';ctx.font='bold 10px "IBM Plex Mono",monospace';const n=String(order.get(i[0]))+(view.k>=9000?' · '+i[0]:'');ctx.fillStyle='#fff';ctx.strokeStyle='#0a0d1c';ctx.lineWidth=3;ctx.strokeText(n,x+r0+2,y-r0);ctx.fillText(n,x+r0+2,y-r0)}
@@ -1407,7 +1415,7 @@ function showCard(i){if(MF.on&&MF.st!=='peek')setSheet('peek');
   <dt>Distance</dt><dd>${(walk(start,[i[1],i[2]])).toFixed(1)} km walk from start</dd>
   <dt>Position</dt><dd class="mono">${i[1].toFixed(5)}, ${i[2].toFixed(5)}</dd>
   ${i[5]&&!ch?`<dt>Note</dt><dd>${escapeHtml(i[5])}</dd>`:''}</dl>
-  <div class="row">${cat==='dead'&&!fl?'':`<button class="btn ${fl?'':'g'}" id="c-fl">${fl?'Unmark':'✓ Flashed'}</button>`}
+  <div class="row">${cat==='dead'&&!fl?'':`<button class="btn ${fl?'':'g'}" id="c-fl">${fl?'Unmark':'✓ Flashed'}</button>`}<button class="btn" id="c-blk">${isBlocked(i[0])?'Unblock':'⛔ Blocked'}</button>
   <a class="btn y" id="c-nav" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${i[1]},${i[2]}" target="_blank" rel="noopener" title="Walking directions from where you are (Google Maps)">🧭 Navigate ↗</a>
   <a class="btn" href="${photos(i[0])}" target="_blank" rel="noopener">Photos ↗</a>
   <a class="btn" href="${svUrl(i[1],i[2])}" target="_blank" rel="noopener" title="Satellite view; drag the yellow figure onto a blue street line for real Street View">Satellite ↗</a>
@@ -1415,6 +1423,7 @@ function showCard(i){if(MF.on&&MF.st!=='peek')setSheet('peek');
   <button class="btn" id="c-start">Start here</button></div><button class="cclose" id="c-x" aria-label="Close card" title="Close (Esc)">✕</button>`;
   c.hidden=false;cardExtras(i);if(MF.on){c.style.top='';c.style.maxHeight=''}else{const ft=$('filters').offsetHeight+18;c.style.top=ft+'px';c.style.maxHeight='calc(100% - '+(ft+12)+'px)'}
   const f=$('c-fl');if(f)armConfirm(f,()=>flashWithUndo(i[0],!fl),fl?'Tap again to unmark':'Tap again to confirm');
+  const bk=$('c-blk');if(bk)bk.onclick=()=>{const on=!isBlocked(i[0]);setBlocked(i[0],on);toast(on?i[0]+' marked blocked – skipped in planning':i[0]+' unblocked');selected=null;$('card').hidden=true;draw()};
   $('c-start').onclick=()=>{startSrc='pin';try{localStorage.setItem('hp_src_'+city.code,'pin')}catch(e){};start=[i[1],i[2]];try{localStorage.setItem('hp_start_'+city.code,JSON.stringify(start))}catch(e){};route=null;$('result').hidden=true;refresh()};
   $('c-x').onclick=()=>{selected=null;c.hidden=true;draw()};
   draw();
@@ -1526,7 +1535,7 @@ function plan(o={}){
         const before=cost(A.p,B.p)+(D?cost(Cc.p,D.p):0), after=cost(A.p,Cc.p)+(D?cost(B.p,D.p):0);
         if(after<before-1e-6){r=r.slice(0,a).concat(r.slice(a,b+1).reverse(),r.slice(b+1));better=true}}}
     tot=total(r)}
-  if(o.fixed){const inv=o.fixed.ids.filter(id=>!flashed.has(id)&&!MISSING.has(id)).map(id=>invById(id)).filter(Boolean);r=[S].concat(inv.map(i=>({p:[i[1],i[2]],i})));if(endPt)r.push({p:endPt,i:null})}
+  if(o.fixed){const inv=o.fixed.ids.filter(id=>!flashed.has(id)&&!MISSING.has(id)&&!isBlocked(id)).map(id=>invById(id)).filter(Boolean);r=[S].concat(inv.map(i=>({p:[i[1],i[2]],i})));if(endPt)r.push({p:endPt,i:null})}
   else for(let pass=0;pass<4;pass++){insertAll();twoOpt()}
   const stops=r.filter(x=>x.i).map(x=>x.i);
   const legs=[];let wkm=0,mins=0,vkm=0;
@@ -2409,8 +2418,11 @@ function renderMeHub(){const h=$('mehub');if(!h)return;
   <div class="mesec"><b>News</b><button class="btn" data-go="news">Open news${fresh?' ('+fresh+' new)':''} ›</button></div>
   <div class="mesec"><b>History</b></div>
   <div class="merows">${L.slice().reverse().slice(0,6).map(r=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(r.c))} · ${r.d}</b><span>${r.ids.length} flashed</span></span></div>`).join('')||'<p class="note">No history yet.</p>'}</div>
+  <div class="mesec"><b>Blocked for now</b></div>
+  <div class="merows">${Object.entries(BLOCKED).sort((a,b)=>a[1].d.localeCompare(b[1].d)).map(([id,v])=>{const age=Math.floor((Date.now()-Date.parse(v.d))/864e5);return `<div class="mrow"><span class="mtx"><b>${escapeHtml(id)}</b><span>blocked ${v.d}${age>=30?' · check again?':''}</span></span><button class="btn" data-unblock="${escapeHtml(id)}">Back in play</button></div>`}).join('')||'<p class="note">Nothing blocked.</p>'}</div>
   <div class="mesec"><b>Data</b><button class="btn" data-go="backup">Back up ›</button></div>`;
   h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='backup')navGo('me','t-mark');else navGo(k)})}
+  h.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{setBlocked(b.dataset.unblock,false);renderMeHub();try{draw()}catch(e){}})
 navMark('map');setTimeout(()=>{try{setSheet(MF.st||'peek')}catch(e){}},0);
 addEventListener('resize',()=>{try{setSheet(MF.st)}catch(e){}});
 })();
@@ -2653,7 +2665,7 @@ const near=document.createElement('div');near.id='near';near.className='near';ne
 near.innerHTML='<span class="arrow" id="near-ar">▲</span><span><b id="near-id"></b> <span id="near-d"></span> <span id="near-p"></span></span><button class="btn g" id="near-fl" hidden>✓ Flashed</button><button class="btn" id="near-cmp" title="Compass" aria-label="Compass">🧭</button>';
 $('screen').appendChild(near);
 armConfirm($('near-fl'),()=>{if(NEARCUR){flashWithUndo(NEARCUR[0],true);renderNear()}});
-function nearestOpen(){if(!ME||!city)return null;let b=null,bd=1e9;for(const i of city.inv){if(flashed.has(i[0])||EXCL.has(i[0])||MISSING.has(i[0]))continue;if(!(i[4]==='ok'||i[4]==='damaged'||i[4]==='unknown'))continue;const d=hav(ME,[i[1],i[2]]);if(d<bd){bd=d;b=i}}return b?{i:b,d:bd}:null}
+function nearestOpen(){if(!ME||!city)return null;let b=null,bd=1e9;for(const i of city.inv){if(flashed.has(i[0])||EXCL.has(i[0])||MISSING.has(i[0])||isBlocked(i[0]))continue;if(!(i[4]==='ok'||i[4]==='damaged'||i[4]==='unknown'))continue;const d=hav(ME,[i[1],i[2]]);if(d<bd){bd=d;b=i}}return b?{i:b,d:bd}:null}
 function beep(){try{const A=window.AudioContext||window.webkitAudioContext;const a=beep.a||(beep.a=new A());const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=880;g.gain.value=.06;o.connect(g);g.connect(a.destination);o.start();o.frequency.setValueAtTime(1320,a.currentTime+.12);o.stop(a.currentTime+.26)}catch(e){}}
 function renderNear(){const n=nearestOpen();if(!n||n.d>5){near.hidden=true;NEARCUR=null;return}near.hidden=false;NEARCUR=n.i;const m=Math.round(n.d*1000);
   $('near-id').textContent=n.i[0];$('near-d').textContent=m<1000?m+' m':(m/1000).toFixed(1)+' km';$('near-p').textContent=n.i[3]+' pts';$('near-p').style.color=ptColor(n.i[3]);
