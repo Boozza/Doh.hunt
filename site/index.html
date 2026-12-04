@@ -599,6 +599,16 @@ html.mf .h-more[open]>summary{margin-bottom:8px}
 .mehub .mesec .btn{min-height:40px}
 html.mf .hunt.endfull{max-height:calc(var(--vh,100vh) - var(--hb,60px) - 12px)}
 html.mf .hunt.endfull #h-card{width:min(64%,210px)!important;margin-left:auto;margin-right:auto;display:block}
+
+/* v8.0 · one glass style for the cards, rows and chips of the mobile app (primary green actions stay solid) */
+html.mf{--gfill:color-mix(in srgb,var(--panel) 55%,transparent);--gedge:var(--glass-b);--gblur:blur(18px) brightness(var(--glass-dim,.7))}
+html.mf .hunt .btn,html.mf .hunt .h-big:not(.g),html.mf .hunt .h-more>summary,html.mf .hunt .fold,html.mf .hnear,html.mf .mehub .merows,html.mf .mehub .mesec .btn,html.mf #sc-tot .stat,html.mf .cp-tot{background:var(--gfill);-webkit-backdrop-filter:var(--gblur);backdrop-filter:var(--gblur);border:1px solid var(--gedge)}
+html.mf .mehub .merows{border-radius:14px;padding:4px 12px}
+html.mf .mehub .mrow{border-top:1px solid var(--gedge)}
+html.mf #sc-tot .stat{border-radius:14px;padding:10px}
+html.mf .hunt .fold{border-radius:14px;padding:8px}
+html.mf .hnear{display:inline-block;padding:4px 10px;border-radius:999px}
+html.mf .hunt .btn{border-radius:12px;min-height:44px}
 .leaflet-container{background:#141c3e;font-family:var(--f-body)}
 .rnum{background:#0a0d1c;color:#fff;border:1px solid #ff5aa8;font-family:var(--f-mono);font-weight:600;padding:0 4px;box-shadow:none}
 .rnum:before{display:none}
@@ -727,6 +737,7 @@ html.mf .hunt.endfull #h-card{width:min(64%,210px)!important;margin-left:auto;ma
         </details>
         <label class="check" id="fixroute-l" hidden><input type="checkbox" id="fixroute" checked> Follow my trip route <span class="note" id="fixroute-n"></span></label>
         <button class="btn" id="fixroute-x" type="button" hidden title="Remove the saved trip route" aria-label="Remove the saved trip route">✕ Remove route</button>
+        <select id="fixday" hidden aria-label="Route day"></select>
         <label class="check"><input type="checkbox" id="dmg" checked> Include damaged pieces</label>
         <button class="go" id="plan">PLAN TODAY</button>
         <div class="result" id="result" hidden></div>
@@ -1888,9 +1899,13 @@ function drawStreets(lw){const S=city&&city.streets;if(!S)return false;const z=v
 
 // ---- v43 · fixed trip route: the hunt order from the trip plan (e.g. Tripsy). Arrives by a private link (#route=…), kept on this device + private sync only – never in the repo.
 function routeLS(){try{return JSON.parse(localStorage.getItem('hp_routes')||'{}')}catch(e){return {}}}
-function routeFor(code){if(!code)return null;if(TRIP&&TRIP.city===code&&TRIP.route&&TRIP.route.ids&&TRIP.route.ids.length)return TRIP.route;const r=routeLS()[code];return r&&r.ids&&r.ids.length?r:null}
+function routeBase(code){if(!code)return null;if(TRIP&&TRIP.city===code&&TRIP.route&&TRIP.route.ids&&TRIP.route.ids.length)return TRIP.route;const r=routeLS()[code];return r&&r.ids&&r.ids.length?r:null}
+// v8.0 · multi-day route: the chosen day becomes the route the planner follows
+function routeDay(code){const b=routeBase(code);if(!b)return null;if(!b.days||b.days.length<2)return b;let d=0;try{d=+localStorage.getItem('hp_routeday_'+code)||0}catch(e){};d=Math.max(0,Math.min(b.days.length-1,d));return Object.assign({},b,{ids:b.days[d],start:d===0?b.start:((b.starts&&b.starts[d+1])||null),day:d+1,of:b.days.length})}
+function routeFor(code){return routeDay(code)}
 function removeFixRoute(){if(!city)return;const all=routeLS();delete all[city.code];try{localStorage.setItem('hp_routes',JSON.stringify(all))}catch(e){}if(TRIP&&TRIP.city===city.code){TRIP=Object.assign({},TRIP,{route:null});try{tripChanged(TRIP)}catch(e){}}syncFixUI();toast('Trip route removed')}
-function syncFixUI(){const l=$('fixroute-l');if(!l)return;const r=city&&routeFor(city.code);l.hidden=!r;const xb=$('fixroute-x');if(xb){xb.hidden=!r;xb.onclick=removeFixRoute}if(r){const left=r.ids.filter(id=>!flashed.has(id)).length;$('fixroute-n').textContent='('+left+'/'+r.ids.length+' left'+(r.start&&r.start.name?' · start '+r.start.name:'')+')'}}
+function syncFixUI(){const l=$('fixroute-l');if(!l)return;const r=city&&routeFor(city.code);l.hidden=!r;const xb=$('fixroute-x');if(xb){xb.hidden=!r;xb.onclick=removeFixRoute}
+  const fd=$('fixday');const b=city&&routeBase(city.code);if(fd){if(b&&b.days&&b.days.length>1){fd.hidden=false;fd.innerHTML=b.days.map((g,k)=>`<option value="${k}">Day ${k+1} · ${g.length} stops</option>`).join('');fd.value=String((r&&r.day||1)-1);fd.onchange=()=>{try{localStorage.setItem('hp_routeday_'+city.code,fd.value)}catch(e){};DAYS=null;syncFixUI();toast('Showing day '+(+fd.value+1))}}else fd.hidden=true}if(r){const left=r.ids.filter(id=>!flashed.has(id)).length;$('fixroute-n').textContent='('+left+'/'+r.ids.length+' left'+(r.start&&r.start.name?' · start '+r.start.name:'')+')'}}
 {const _st=setTrip;setTrip=function(t){if(t&&t.city&&!(t.route&&t.route.ids)){const r=routeLS()[t.city];if(r&&r.ids&&r.ids.length){t=Object.assign({},t,{route:r});setTimeout(()=>{try{tripChanged(t)}catch(e){}},1500)}}
   else if(t&&t.city&&t.route&&t.route.ids){const all=routeLS();if(JSON.stringify(all[t.city])!==JSON.stringify(t.route)){all[t.city]=t.route;try{localStorage.setItem('hp_routes',JSON.stringify(all))}catch(e){}}}
   const r=_st.call(this,t);try{syncFixUI()}catch(e){}return r}}
@@ -1898,13 +1913,15 @@ function syncFixUI(){const l=$('fixroute-l');if(!l)return;const r=city&&routeFor
 {const _rf=refresh;refresh=function(){const r=_rf.apply(this,arguments);try{syncFixUI()}catch(e){}try{refreshCityCounts()}catch(e){}return r}}
 {const _rp=runPlan;runPlan=function(){const fr=$('fixroute'),r=city&&routeFor(city.code);if(r&&fr&&fr.checked&&!$('fixroute-l').hidden){DAYS=null;return plan({fixed:r})}return _rp.apply(this,arguments)};$('plan').onclick=runPlan}
 function importRouteHash(txt){const fromHash=txt==null;let h=fromHash?(location.hash||''):String(txt).trim();if(!fromHash){const k=h.indexOf('#');h=k>=0?h.slice(k):(/route=/.test(h)?'#'+h.replace(/^[^?]*\?/,''):'#route='+h.replace(/\s+/g,','))}const m=h.match(/(?:^#|&)route=([^&]+)/);if(!m)return false;
-  const ids=decodeURIComponent(m[1]).split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+  const groups=decodeURIComponent(m[1]).split('|').map(g=>g.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean));
+  const ids=groups.flat();
   const ok=[...new Set(ids)].filter(id=>INVBY.has(id));if(fromHash)history.replaceState(null,'',location.pathname+location.search);
   if(!ok.length){toast('Route link: no known invaders in it');return}
-  const c=INVBY.get(ok[0])[0];let st=null;const sm=h.match(/(?:^#|&)start=([^&]+)/);
-  if(sm){const a=decodeURIComponent(sm[1]).split(',');if(a.length>=2&&isFinite(+a[0])&&isFinite(+a[1]))st={lat:+a[0],lon:+a[1],name:a.slice(2).join(',').trim()||'Start'}}
+  const c=INVBY.get(ok[0])[0];let st=null;const starts={};const smRe=/(?:^#|&)start(\d*)=([^&]+)/g;let sm;
+  while((sm=smRe.exec(h))){const a=decodeURIComponent(sm[2]).split(',');const pt=(a.length>=2&&isFinite(+a[0])&&isFinite(+a[1]))?{lat:+a[0],lon:+a[1],name:a.slice(2).join(',').trim()||'Start'}:null;const k=+(sm[1]||1);if(pt){starts[k]=pt;if(k===1)st=pt}}
+  const seen=new Set();const days=groups.map(g=>g.filter(id=>INVBY.has(id)&&INVBY.get(id)[0].code===c.code&&!seen.has(id)&&seen.add(id))).filter(g=>g.length);
   const src=(h.match(/(?:^#|&)src=([^&]+)/)||[])[1];
-  const r={ids:ok.filter(id=>INVBY.get(id)[0].code===c.code),start:st,src:src?decodeURIComponent(src):'trip plan',at:TODAY()};
+  const r={ids:days.flat(),start:st,src:src?decodeURIComponent(src):'trip plan',at:TODAY()};if(days.length>1){r.days=days;const sx={};Object.keys(starts).forEach(k=>{if(+k>1)sx[k]=starts[k]});r.starts=sx}
   const all=routeLS();all[c.code]=r;try{localStorage.setItem('hp_routes',JSON.stringify(all))}catch(e){}
   if(TRIP&&TRIP.city===c.code){TRIP=Object.assign({},TRIP,{route:r});try{tripChanged(TRIP)}catch(e){}}
   if(!city||city.code!==c.code){sel.value=c.code;try{localStorage.setItem('hp_city',c.code)}catch(e){};loadCity(c.code)}

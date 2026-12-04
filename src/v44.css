@@ -246,3 +246,13 @@ html.mf .h-more[open]>summary{margin-bottom:8px}
 .mehub .mesec .btn{min-height:40px}
 html.mf .hunt.endfull{max-height:calc(var(--vh,100vh) - var(--hb,60px) - 12px)}
 html.mf .hunt.endfull #h-card{width:min(64%,210px)!important;margin-left:auto;margin-right:auto;display:block}
+
+/* v8.0 · one glass style for the cards, rows and chips of the mobile app (primary green actions stay solid) */
+html.mf{--gfill:color-mix(in srgb,var(--panel) 55%,transparent);--gedge:var(--glass-b);--gblur:blur(18px) brightness(var(--glass-dim,.7))}
+html.mf .hunt .btn,html.mf .hunt .h-big:not(.g),html.mf .hunt .h-more>summary,html.mf .hunt .fold,html.mf .hnear,html.mf .mehub .merows,html.mf .mehub .mesec .btn,html.mf #sc-tot .stat,html.mf .cp-tot{background:var(--gfill);-webkit-backdrop-filter:var(--gblur);backdrop-filter:var(--gblur);border:1px solid var(--gedge)}
+html.mf .mehub .merows{border-radius:14px;padding:4px 12px}
+html.mf .mehub .mrow{border-top:1px solid var(--gedge)}
+html.mf #sc-tot .stat{border-radius:14px;padding:10px}
+html.mf .hunt .fold{border-radius:14px;padding:8px}
+html.mf .hnear{display:inline-block;padding:4px 10px;border-radius:999px}
+html.mf .hunt .btn{border-radius:12px;min-height:44px}
