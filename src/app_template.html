@@ -682,6 +682,11 @@ function startHunt(){
   saveHunt();renderHunt();
 }
 function saveHunt(){try{localStorage.setItem('hp_hunt',JSON.stringify(HUNT))}catch(e){}}
+// v7.2 · pause: time spent away from the hunt does not count; the app asks to continue from the same stop
+function huntElapsed(){if(!HUNT)return 0;return Date.now()-HUNT.t0-(HUNT.pausedMs||0)-(HUNT.pausedAt?Date.now()-HUNT.pausedAt:0)}
+function huntPause(){if(HUNT&&HUNT.stops&&!HUNT.pausedAt){HUNT.pausedAt=Date.now();saveHunt()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)huntPause()});addEventListener('pagehide',huntPause);
+setInterval(()=>{if(HUNT&&!document.hidden&&!HUNT.pausedAt){HUNT.lastSeen=Date.now();saveHunt()}},30000);
 function invById(id){const h=INVBY.get(id);return h?h[1]:null}
 function prevPoint(){if(!HUNT)return start;for(let k=HUNT.idx-1;k>=0;k--){const i=invById(HUNT.stops[k]);if(i&&(HUNT.got.includes(i[0])||HUNT.missed.includes(i[0])))return [i[1],i[2]]}return HUNT.start}
 function renderHunt(){
@@ -689,7 +694,7 @@ function renderHunt(){
   if(HUNT.idx>=HUNT.stops.length){return renderHuntEnd()}
   const i=invById(HUNT.stops[HUNT.idx]);if(!i){HUNT.idx++;return renderHunt()}
   const hc=HUNT.cfg||{travel:'walk',maxWalk:1,v:4.5};const p=prevPoint(),dist=walk(p,[i[1],i[2]]),LG=legOf(dist,hc),dir=DIRS[Math.round(bearing(p,[i[1],i[2]])/45)%8];
-  const mins=Math.round((Date.now()-HUNT.t0)/60000),pts=HUNT.got.reduce((s,id)=>s+((invById(id)||[0,0,0,0])[3]),0);
+  const mins=Math.round(huntElapsed()/60000),pts=HUNT.got.reduce((s,id)=>s+((invById(id)||[0,0,0,0])[3]),0);
   const ph=PHOTOS[i[0]];
   o.innerHTML=`<div class="h-top"><span>STOP ${HUNT.idx+1}/${HUNT.stops.length}</span><span>⏱ ${fmtMin(mins)}</span><span style="color:var(--yellow)">+${pts} PTS</span><button class="btn" id="h-close" aria-label="Minimize">▾</button></div>
   <div class="h-bar"><i style="width:${100*HUNT.idx/HUNT.stops.length}%"></i></div>
@@ -718,7 +723,7 @@ function huntFlash(id){
 }
 function huntMiss(id){
   HUNT.missed.push(id);MISSING.add(id);saveMissing();
-  const here=invById(id);const used=(Date.now()-HUNT.t0)/60000;
+  const here=invById(id);const used=huntElapsed()/60000;
   const rem=HUNT.mode==='time'?Math.max(10,HUNT.budget-used):Math.max(0.5,HUNT.budget-walkedKm());
   const oldStart=start;start=[here[1],here[2]];
   const r=plan({quiet:true,budget:rem,cfg:HUNT.cfg});start=oldStart;
@@ -727,7 +732,7 @@ function huntMiss(id){
   route=r;saveHunt();renderHunt();draw();
   toast(`Marked ${id} as not found. New route from here: ${HUNT.stops.length-HUNT.idx} stops.`,()=>{MISSING.delete(id);saveMissing()});
 }
-function replanFromHere(msg){const p=prevPoint();const used=(Date.now()-HUNT.t0)/60000;
+function replanFromHere(msg){const p=prevPoint();const used=huntElapsed()/60000;
   const rem=HUNT.mode==='time'?Math.max(10,HUNT.budget-used):Math.max(0.5,HUNT.budget-walkedKm());
   const oldStart=start;start=[p[0],p[1]];const r=plan({quiet:true,budget:rem,cfg:HUNT.cfg});start=oldStart;
   const done=HUNT.stops.slice(0,HUNT.idx);HUNT.stops=done.concat(r?r.stops.map(s=>s[0]).filter(x=>!done.includes(x)&&!HUNT.got.includes(x)):[]);
@@ -740,7 +745,7 @@ function flashedSetFor(code,id,on){
   if(db&&canWrite)db.doc('flashed/'+code).set({ids:arr,city:code}).catch(()=>{});renderScore();
 }
 function renderHuntEnd(){
-  const o=$('hunt');const pts=HUNT.got.reduce((s,id)=>s+((invById(id)||[0,0,0,0])[3]),0),mins=Math.round((Date.now()-HUNT.t0)/60000);
+  const o=$('hunt');const pts=HUNT.got.reduce((s,id)=>s+((invById(id)||[0,0,0,0])[3]),0),mins=Math.round(huntElapsed()/60000);
   HUNT.km=+walkedKm().toFixed(1);HUNT.mins=mins;HUNT.pts=pts;
   o.innerHTML=`<div class="h-top"><span>HUNT COMPLETE</span><span></span><button class="btn" id="h-x" aria-label="Close">✕</button></div>
   <div class="h-main"><div class="h-code" style="color:var(--yellow)">+${HUNT.got.length}</div><div class="h-pts">INVADERS · +${pts} PTS · ${HUNT.km} km · ${fmtMin(mins)}</div>
@@ -837,8 +842,9 @@ function handleSpeech(text){
 }
 // ---------- wiring
 function initField(){
-  try{const h=JSON.parse(localStorage.getItem('hp_hunt')||'null');if(h&&h.stops){HUNT=h;$('resume').hidden=false}}catch(e){}
-  $('resume').onclick=()=>{if(!HUNT)return;if(city.code!==HUNT.city){sel.value=HUNT.city;loadCity(HUNT.city)}$('resume').hidden=true;renderHunt()};
+  const RB=$('resume'),RBt=RB.textContent;
+  try{const h=JSON.parse(localStorage.getItem('hp_hunt')||'null');if(h&&h.stops){HUNT=h;if(!h.pausedAt&&h.lastSeen)h.pausedAt=h.lastSeen;$('resume').hidden=false;if(h.pausedAt)RB.textContent='Continue hunt from #'+((h.idx||0)+1)+'?'}}catch(e){}
+  RB.onclick=()=>{if(!HUNT)return;if(HUNT.pausedAt){HUNT.pausedMs=(HUNT.pausedMs||0)+(Date.now()-HUNT.pausedAt);HUNT.pausedAt=null;saveHunt()}RB.textContent=RBt;if(city.code!==HUNT.city){sel.value=HUNT.city;loadCity(HUNT.city)}RB.hidden=true;renderHunt()};
   bindMic($('mic-top'));
   renderGallery();renderSessions();
   if(!db)return;
