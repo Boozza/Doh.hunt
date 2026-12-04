@@ -897,9 +897,13 @@ function renderScore(){
     rows.push({c,n:mine.length,tot:inv.length,up:up.length,pct:up.length?Math.round(100*up.filter(i=>f.has(i[0])).length/up.length):100,pts:mine.reduce((s,i)=>s+i[3],0)+(ADJ[c.code]||0),adj:ADJ[c.code]||0,left:upLeft.reduce((s,i)=>s+i[3],0),upLeft:upLeft.length});}
   rows.sort((a,b)=>b.n-a.n);
   const S=k=>rows.reduce((s,r)=>s+r[k],0);
-  $('sc-body').innerHTML=rows.map(r=>`<tr data-c="${r.c.code}"><td>${r.c.name}</td><td>${r.n}</td><td>${r.tot}</td><td>${r.up}</td><td>${r.pct}%<span class="bar"><i style="width:${r.pct}%"></i></span></td><td>${r.pts.toLocaleString('en-US')}${r.adj?'*':''}</td><td>${r.n?'+100':'–'}</td><td>${r.left.toLocaleString('en-US')}</td></tr>`).join('');
-  $('sc-foot').innerHTML=`<tr><td>Total · ${rows.filter(r=>r.n).length} cities</td><td>${S('n')}</td><td>${S('tot')}</td><td>${S('up')}</td><td></td><td>${S('pts').toLocaleString('en-US')}</td><td>+${(rows.filter(r=>r.n).length*100).toLocaleString('en-US')}</td><td>${S('left').toLocaleString('en-US')}</td></tr>`;
-  $('sc-tot').innerHTML=[['Invaders flashed',S('n'),1],['Score (incl. city bonus)',(S('pts')+100*rows.filter(r=>r.n).length).toLocaleString('en-US'),1],['Invader pts',S('pts').toLocaleString('en-US')],['Cities',rows.filter(r=>r.n).length],['Still up to hunt',S('upLeft')],['Pts still on the walls',S('left').toLocaleString('en-US')]].map(([l,v,h])=>`<div class="stat${h?' hl':''}"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('sc-body').innerHTML=rows.map(r=>`<tr data-c="${r.c.code}"><td>${r.c.name}</td><td>${r.n}</td><td>${r.tot}</td><td>${r.up}</td><td>${r.pct}%<span class="bar"><i style="width:${r.pct}%"></i></span></td><td>${(r.pts+(r.n?100:0)).toLocaleString('en-US')}${r.adj?'*':''}</td><td>${r.n?'+100':'–'}</td><td>${r.left.toLocaleString('en-US')}</td></tr>`).join('');
+  // v7.1: score incl. the +100 city bonus; "left" counts every city in the world (not only the visited ones)
+  const worldLeft=DATA.cities.reduce((s,c)=>{const f=flashedOf(c.code);return s+c.inv.filter(i=>(i[4]==='ok'||i[4]==='damaged'||i[4]==='unknown')&&!f.has(i[0])).reduce((a,i)=>a+i[3],0)},0);
+  const notStarted=DATA.cities.filter(c=>!flashedOf(c.code).size).length;
+  const scoreNow=S('pts')+100*rows.filter(r=>r.n).length;
+  $('sc-foot').innerHTML=`<tr><td>Total · ${rows.filter(r=>r.n).length} cities</td><td>${S('n')}</td><td>${S('tot')}</td><td>${S('up')}</td><td></td><td>${scoreNow.toLocaleString('en-US')}</td><td>+${(rows.filter(r=>r.n).length*100).toLocaleString('en-US')}</td><td>${worldLeft.toLocaleString('en-US')}</td></tr>`;
+  $('sc-tot').innerHTML=[['Invaders flashed',S('n'),1],['Score (incl. city bonus)',scoreNow.toLocaleString('en-US'),1],['Invader pts',S('pts').toLocaleString('en-US')],['Cities',rows.filter(r=>r.n).length],['Still up to hunt',S('upLeft')],['Pts still on the walls',worldLeft.toLocaleString('en-US')],['Bonus still to earn',(100*notStarted).toLocaleString('en-US')],['Still to earn in total',(worldLeft+100*notStarted).toLocaleString('en-US'),1]].map(([l,v,h])=>`<div class="stat${h?' hl':''}"><b>${v}</b><span>${l}</span></div>`).join('');
   $('sc-body').querySelectorAll('tr').forEach(tr=>tr.onclick=()=>{const code=tr.dataset.c;if(code==='SPACE')return;sel.value=code;try{localStorage.setItem('hp_city',code)}catch(e){};loadCity(code);window.scrollTo({top:0,behavior:'smooth'})});
 }
 function updateStats(){
@@ -1391,7 +1395,7 @@ function renderAlbum(){if(!city||$('p-album').hidden)return;
   $('alb-stamps').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.c!==city.code){sel.value=b.dataset.c;loadCity(b.dataset.c)}renderAlbum()});
   const show=slots.filter(i=>ALBF==='all'||(ALBF==='got')===flashed.has(i[0]));
   $('alb-grid').innerHTML=show.map(i=>{const g=flashed.has(i[0]),ph=PHOTOS[i[0]];const pc=ptColor(i[3]);
-    const inner=ph?`<img src="${blobUrl(ph)}" alt="Your photo of ${i[0]}" loading="lazy"${g?'':' style="opacity:.55"'}>`:(g?`<span class="tick">✓</span>`:'?');
+    const inner=ph?`<img src="${blobUrl(ph)}" alt="Your photo of ${i[0]}" loading="lazy"${g?'':' style="opacity:.55"'}>`:(g?`<span class="tick">✓</span>`:'');
     return `<button data-id="${i[0]}" aria-label="${i[0]}, ${i[3]} points, ${g?'flashed':'not flashed yet'}"><div class="alb-slot ${g?'got':'gap'}${!g&&i[4]==='damaged'?' dmg':''}" style="--pc:${pc}">${inner}</div><div class="alb-cap"><span>${i[0].replace(/^[A-Z]+_/,'#')}</span><span>${i[3]}</span></div></button>`}).join('')||'<p class="note">Nothing here yet.</p>';
   $('alb-grid').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{const i=city.inv.find(x=>x[0]===b.dataset.id);if(!i)return;showCard(i);try{focusInv(i)}catch(e){};$('screen').scrollIntoView({behavior:'smooth',block:'center'})});
 }

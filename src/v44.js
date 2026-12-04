@@ -81,8 +81,8 @@ showCard=function(i){_showCard(i);try{const c=$('card'),u=refUrl(i[0]);if(!u||c.
 
 // album: flashed slots without my own photo show the close-up (marked, so own photos stay distinguishable)
 const _ra=renderAlbum;
-renderAlbum=function(){_ra();if(!EXT)return;try{$('alb-grid').querySelectorAll('button[data-id]').forEach(b=>{const sl=b.querySelector('.alb-slot.got');if(!sl||sl.querySelector('img'))return;const u=refUrl(b.dataset.id);if(!u)return;
-  const im=document.createElement('img');im.className='ref';im.loading='lazy';im.referrerPolicy='no-referrer';im.alt='Close-up of '+b.dataset.id;im.onerror=()=>{im.remove();sl.classList.remove('hasref')};im.src=u;sl.classList.add('hasref');sl.prepend(im)})}catch(e){}};
+renderAlbum=function(){_ra();if(!EXT)return;try{$('alb-grid').querySelectorAll('button[data-id]').forEach(b=>{const sl=b.querySelector('.alb-slot');if(!sl||sl.querySelector('img'))return;const u=refUrl(b.dataset.id);if(!u)return;
+  const im=document.createElement('img');im.className='ref';im.loading='lazy';im.referrerPolicy='no-referrer';im.alt='Photo of '+b.dataset.id;if(!sl.classList.contains('got'))im.style.opacity='.55';im.onerror=()=>{im.remove();sl.classList.remove('hasref')};im.src=u;sl.classList.add('hasref');sl.prepend(im)})}catch(e){}};
 // ---------- relative dates on news
 function relDay(d){if(!d)return '';const t=Date.parse(d);if(!t)return d.slice(5);const n=Math.floor((Date.now()-t)/864e5);if(n<=0)return 'today';if(n===1)return 'yesterday';if(n<7)return n+' days ago';return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
 const _rn=renderNews;
