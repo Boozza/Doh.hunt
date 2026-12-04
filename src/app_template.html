@@ -413,6 +413,14 @@ html.mf .leaflet-top{top:var(--hb,60px)}
             <input id="budget" type="number" min="10" step="10" value="120" style="width:96px" aria-label="Budget">
             <span id="unit" class="note">minutes</span>
           </div>
+          <div class="tpick" id="tpick" hidden>
+            <div class="tchips" role="group" aria-label="Time per day">
+              <button type="button" data-t="60">1h</button>
+              <button type="button" data-t="120">2h</button>
+              <button type="button" data-t="180">3h</button>
+            </div>
+            <label class="tslide"><span>Custom</span><b id="tval">2h</b><input type="range" id="tslider" min="30" max="480" step="15" value="120" aria-label="Time per day"></label>
+          </div>
         </div>
         <div class="inline">
           <div class="field" style="flex:1;min-width:120px"><label for="speed">Walking km/h</label><input id="speed" type="number" min="2" max="8" step="0.5" value="4.5"></div>

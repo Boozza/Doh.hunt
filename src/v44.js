@@ -467,6 +467,15 @@ function tripHotelSync(){try{if(!(TRIP&&city&&TRIP.city===city.code&&TRIP.hotel&
 {const _st2=setTrip;setTrip=function(t){_st2(t);tripHotelSync()}}
 setTimeout(tripHotelSync,800);
 
+// v6.0 · time per day: 1h / 2h / 3h presets + custom slider (writes minutes into #budget)
+function fmtMin(m){const h=Math.floor(m/60),r=m%60;return h&&r?h+'h '+r+'m':h?h+'h':r+'m'}
+function tpSync(){const tp=$('tpick');if(!tp)return;const t=mode==='time';tp.hidden=!t;$('budget').hidden=t;$('unit').hidden=t;if(!t)return;
+  const v=Math.max(30,Math.min(480,+$('budget').value||120));const sl=$('tslider');sl.value=v;sl.style.setProperty('--p',((v-30)/450*100)+'%');$('tval').textContent=fmtMin(v);
+  tp.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===v))}
+{const tp=$('tpick');if(tp){tp.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{$('budget').value=b.dataset.t;tpSync()});
+  $('tslider').oninput=e=>{$('budget').value=e.target.value;tpSync()};
+  $('mode').addEventListener('click',()=>setTimeout(tpSync,0));tpSync()}}
+
 navMark('map');setTimeout(()=>{try{setSheet(MF.st||'peek')}catch(e){}},0);
 addEventListener('resize',()=>{try{setSheet(MF.st)}catch(e){}});
 })();

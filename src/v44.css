@@ -206,3 +206,17 @@ html.mf .panel .tabbody{touch-action:auto!important;-webkit-overflow-scrolling:t
 #mt-tog{display:none}
 html.mf #mt-tog{display:flex;align-items:center;justify-content:center}
 html.mf.mt-col .maptools>:not(#mt-tog){display:none!important}
+
+/* v6.0 · time per day: presets + slider */
+.tpick{display:grid;gap:10px;margin-top:6px}
+.tpick[hidden]{display:none}
+.tchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tchips button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:transparent;color:inherit;font:600 14px/1 var(--f-body);cursor:pointer}
+.tchips button.on{border-color:var(--green);background:rgba(69,240,138,.16);color:var(--green)}
+.tslide{display:flex;flex-wrap:wrap;align-items:center;gap:8px;cursor:pointer}
+.tslide span{font-size:13px;color:var(--muted);text-transform:none;letter-spacing:0}
+.tslide b{margin-left:auto;font:700 16px var(--f-mono);text-transform:none;letter-spacing:0}
+.tslide input[type=range]{-webkit-appearance:none;appearance:none;flex:1 1 100%;width:100%;margin:8px 0;padding:0;border:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--green) var(--p,30%),var(--line) var(--p,30%));outline:none}
+.tslide input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:0}
+.tslide input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0}
+html.mf .panel .tslide input[type=range]{background:linear-gradient(90deg,var(--green) var(--p,30%),var(--line) var(--p,30%))!important;border:0;padding:0;height:6px;min-height:6px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
