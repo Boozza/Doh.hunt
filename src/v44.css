@@ -220,3 +220,13 @@ html.mf.mt-col .maptools>:not(#mt-tog){display:none!important}
 .tslide input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:0}
 .tslide input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0}
 html.mf .panel .tslide input[type=range]{background:linear-gradient(90deg,var(--green) var(--p,30%),var(--line) var(--p,30%))!important;border:0;padding:0;height:6px;min-height:6px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* v6.1 · contrast on phones: brighter secondary text, visible Adjust fold, readable cards */
+html.mf{--muted:#dfe5ff}
+html.mf .note,html.mf .field label,html.mf .lbl,html.mf .stat span,html.mf .result .big span{color:#dfe5ff!important}
+html.mf .card,html.mf .card .meta,html.mf .card .note{color:#f2f5ff}
+html.mf .card .meta,html.mf .card .note{opacity:1}
+html.mf #adjust>summary{display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;margin:6px 0 4px;padding:0 14px;border:2px solid var(--cyan);border-radius:12px;background:rgba(34,227,255,.12);color:var(--cyan);font-size:15px;font-weight:700;letter-spacing:.02em;list-style:none;cursor:pointer}
+html.mf #adjust>summary::-webkit-details-marker{display:none}
+html.mf #adjust>summary::before{content:'▸';font-size:14px}
+html.mf #adjust[open]>summary::before{content:'▾'}
