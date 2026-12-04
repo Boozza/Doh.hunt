@@ -494,7 +494,9 @@ function renderMeHub(){const h=$('mehub');if(!h)return;
   let L=[];try{L=JSON.parse(localStorage.getItem('hp_days')||'[]')}catch(e){}
   const nb=$('nbadge');const fresh=nb&&!nb.hidden?+nb.textContent||0:0;
   const cs=DATA.cities.map(c=>({c,n:flashedOf(c.code).size})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
+  const W=worldStats().filter(w=>w.mine);const cityN=W.length;const totPts=W.reduce((s,w)=>s+cityScore(w),0);
   h.innerHTML=`<div class="mehead">Me</div>
+  <div class="mesec"><b>Total</b><span class="note">${cityN} cities · ${totPts.toLocaleString('en-US')} pts (incl. +100 per city)</span></div>
   <div class="mesec"><b>Cities</b><button class="btn" data-go="cities">All cities ›</button></div>
   <div class="merows">${cs.map(x=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(x.c.code))}</b><span>${x.n} flashed</span></span></div>`).join('')||'<p class="note">No flashes yet.</p>'}</div>
   <div class="mesec"><b>News</b><button class="btn" data-go="news">Open news${fresh?' ('+fresh+' new)':''} ›</button></div>
