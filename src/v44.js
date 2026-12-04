@@ -8,9 +8,9 @@ const PX={
   news:['#######..','#.....#..','#.###.###','#.....#.#','#.###.#.#','#.....#.#','#.###.#.#','########.'],
   me:['...###...','..#####..','..#####..','...###...','.........','..#####..','.#######.','#########','#########']};
 const pxSvg=rows=>{const w=rows[0].length,h=rows.length;let r='';rows.forEach((s,y)=>{for(let x=0;x<w;x++)if(s[x]==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">${r}</svg>`};
-const TABS=[['map','Map'],['hunt','Hunt'],['me','Me']];
+const TABS=[['map','Map'],['hunt','Hunt'],['news','News'],['me','Me']];
 const nav=document.createElement('nav');nav.className='bnav';nav.id='bnav';nav.setAttribute('aria-label','Main');
-nav.innerHTML=TABS.map(([k,l])=>`<button data-n="${k}" class="${k==='hunt'?'nh':''}"><span class="ni">${pxSvg(PX[k])}</span>${l}${k==='me'?'<span class="nbdg" id="nav-nb" hidden></span>':''}</button>`).join('');
+nav.innerHTML=TABS.map(([k,l])=>`<button data-n="${k}" class="${k==='hunt'?'nh':''}"><span class="ni">${pxSvg(PX[k])}</span>${l}${k==='news'?'<span class="nbdg" id="nav-nb" hidden></span>':''}</button>`).join('');
 document.body.appendChild(nav);
 const pg=document.createElement('div');pg.id='citiespg';pg.setAttribute('role','region');pg.setAttribute('aria-label','Cities');document.body.appendChild(pg);
 // Me: sub-sections
@@ -478,11 +478,12 @@ function tpSync(){const tp=$('tpick');if(!tp)return;const t=mode==='time';tp.hid
 
 // v6.1 · a flash marked from any card also moves the hunt card (backlog #3, #12)
 function huntSyncFlash(id,on){if(!HUNT||!city||HUNT.city!==city.code)return;let ch=false;
+  if(on){if(!HUNT.got.includes(id)&&!HUNT.missed.includes(id)&&!HUNT.stops.includes(id)){HUNT.got.push(id);ch=true}}
   if(on){if(!HUNT.got.includes(id)&&!HUNT.missed.includes(id)&&HUNT.stops.includes(id)){HUNT.got.push(id);ch=true;
     if(HUNT.stops[HUNT.idx]===id)HUNT.idx++;while(HUNT.idx<HUNT.stops.length&&HUNT.got.includes(HUNT.stops[HUNT.idx]))HUNT.idx++}}
   else if(HUNT.got.includes(id)){HUNT.got=HUNT.got.filter(x=>x!==id);ch=true;if(HUNT.stops[HUNT.idx-1]===id)HUNT.idx--}
   if(!ch)return;saveHunt();const o=$('hunt');if(o&&!o.hidden)renderHunt()}
-{const _tf=toggleFlash;toggleFlash=function(id,on){_tf(id,on);try{huntSyncFlash(id,on)}catch(e){}try{if(city&&!(HUNT&&HUNT.city===city.code))dayLogAdd(city.code,id,on)}catch(e){}}}
+{const _tf=toggleFlash;toggleFlash=function(id,on){_tf(id,on);try{huntSyncFlash(id,on)}catch(e){}try{const mh=$('mehub');if(mh&&!mh.hidden)renderMeHub()}catch(e){}try{if(typeof draw==='function')draw()}catch(e){}try{if(city&&!(HUNT&&HUNT.city===city.code))dayLogAdd(city.code,id,on)}catch(e){}}}
 
 // v6.1 · Me hub: cities, news, history and backup in one place; manual marks feed the day history (backlog #13)
 (function(){const sc=$('p-score');if(!sc||$('mehub'))return;const h=document.createElement('div');h.id='mehub';h.className='mehub';h.hidden=true;sc.insertBefore(h,sc.firstChild)})();
@@ -499,7 +500,6 @@ function renderMeHub(){const h=$('mehub');if(!h)return;
   <div class="mesec"><b>Total</b><span class="note">${cityN} cities · ${totPts.toLocaleString('en-US')} pts (incl. +100 per city)</span></div>
   <div class="mesec"><b>Cities</b><button class="btn" data-go="cities">All cities ›</button></div>
   <div class="merows">${cs.map(x=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(x.c.code))}</b><span>${x.n} flashed</span></span></div>`).join('')||'<p class="note">No flashes yet.</p>'}</div>
-  <div class="mesec"><b>News</b><button class="btn" data-go="news">Open news${fresh?' ('+fresh+' new)':''} ›</button></div>
   <div class="mesec"><b>History</b></div>
   <div class="merows">${L.slice().reverse().slice(0,6).map(r=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(r.c))} · ${r.d}</b><span>${r.ids.length} flashed</span></span></div>`).join('')||'<p class="note">No history yet.</p>'}</div>
   <div class="mesec"><b>Blocked for now</b></div>
