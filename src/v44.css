@@ -230,3 +230,19 @@ html.mf #adjust>summary{display:flex;align-items:center;gap:8px;min-height:44px;
 html.mf #adjust>summary::-webkit-details-marker{display:none}
 html.mf #adjust>summary::before{content:'▸';font-size:14px}
 html.mf #adjust[open]>summary::before{content:'▾'}
+/* v6.1 · hunt card: one main choice, the rest under More */
+html.mf .h-more{margin-top:8px}
+html.mf .h-more>summary{display:flex;align-items:center;justify-content:center;min-height:40px;border:2px solid var(--line);border-radius:12px;color:var(--fg);font-size:14px;font-weight:700;list-style:none;cursor:pointer}
+html.mf .h-more>summary::-webkit-details-marker{display:none}
+html.mf .h-more[open]>summary{margin-bottom:8px}
+
+/* v6.1 · Me hub, full-height hunt summary */
+.mehub{padding:10px 14px 4px;box-sizing:border-box}
+.mehub[hidden]{display:none}
+.mehub .mehead{font:800 20px var(--f-body);margin-bottom:2px}
+.mehub .mesec{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0 4px}
+.mehub .mesec b{font:700 13px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.mehub .merows .mrow:first-child{border-top:0}
+.mehub .mesec .btn{min-height:40px}
+html.mf .hunt.endfull{max-height:calc(var(--vh,100vh) - var(--hb,60px) - 12px)}
+html.mf .hunt.endfull #h-card{width:min(64%,210px)!important;margin-left:auto;margin-right:auto;display:block}

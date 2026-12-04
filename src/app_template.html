@@ -684,7 +684,7 @@ function saveHunt(){try{localStorage.setItem('hp_hunt',JSON.stringify(HUNT))}cat
 function invById(id){const h=INVBY.get(id);return h?h[1]:null}
 function prevPoint(){if(!HUNT)return start;for(let k=HUNT.idx-1;k>=0;k--){const i=invById(HUNT.stops[k]);if(i&&(HUNT.got.includes(i[0])||HUNT.missed.includes(i[0])))return [i[1],i[2]]}return HUNT.start}
 function renderHunt(){
-  const o=$('hunt');if(!HUNT){o.hidden=true;return}o.hidden=false;
+  const o=$('hunt');if(!HUNT){o.hidden=true;return}o.hidden=false;o.classList.remove('endfull');
   if(HUNT.idx>=HUNT.stops.length){return renderHuntEnd()}
   const i=invById(HUNT.stops[HUNT.idx]);if(!i){HUNT.idx++;return renderHunt()}
   const hc=HUNT.cfg||{travel:'walk',maxWalk:1,v:4.5};const p=prevPoint(),dist=walk(p,[i[1],i[2]]),LG=legOf(dist,hc),dir=DIRS[Math.round(bearing(p,[i[1],i[2]])/45)%8];
@@ -699,8 +699,8 @@ function renderHunt(){
   ${LG.m!=='walk'?`<div class="note" style="text-align:center">${LEGICON[LG.m]} Faster by ${LG.m==='transit'?'public transport':'taxi'}: ~${Math.round(LG.min)} min instead of ~${Math.round(dist/hc.v*60)} min on foot</div>`:''}
   <a class="go h-nav" href="https://www.google.com/maps/dir/?api=1&travelmode=${GMODE[LG.m]}&destination=${i[1]},${i[2]}" target="_blank" rel="noopener">▶ NAVIGATE ${LEGICON[LG.m]}</a>
   ${LG.m!=='walk'?`<a class="btn" style="justify-content:center" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${i[1]},${i[2]}" target="_blank" rel="noopener">${pxi('walk',14)} Walk there instead</a>`:''}
-  <div class="h-acts"><button class="h-big g" id="h-fl">✓ FLASHED</button><button class="h-big r" id="h-miss">✗ NOT FOUND</button></div>
-  <div class="h-acts small"><button class="btn" id="h-skip">Skip ›</button><button class="btn" id="h-photo">📷 My photo</button><button class="btn mic" id="h-mic">🎤 Say a number</button><a class="btn" href="${photos(i[0])}" target="_blank" rel="noopener">Look it up ↗</a><button class="btn" id="h-tired">${hc.travel==='walk'||hc.maxWalk>0.6?'🥱 Tired: ride more':pxi('walk',14)+' Back to walking'}</button><button class="btn" id="h-end">End hunt</button></div>
+  <div class="h-acts"><button class="h-big g" id="h-fl">✓ GOT IT</button><button class="h-big r" id="h-miss">✗ NOT THERE</button></div>
+  <details class="fold h-more"><summary>More ⋯</summary><div class="h-acts small"><button class="btn" id="h-skip">Skip ›</button><button class="btn" id="h-photo">📷 My photo</button><button class="btn mic" id="h-mic">🎤 Say a number</button><a class="btn" href="${photos(i[0])}" target="_blank" rel="noopener">Look it up ↗</a><button class="btn" id="h-tired">${hc.travel==='walk'||hc.maxWalk>0.6?'🥱 Tired: ride more':pxi('walk',14)+' Back to walking'}</button><button class="btn" id="h-end">End hunt</button></div></details>
   <div class="note" id="h-heard"></div>`;
   $('h-close').onclick=()=>{o.hidden=true;$('resume').hidden=false};
   $('h-fl').onclick=()=>huntFlash(i[0]);
@@ -746,9 +746,10 @@ function renderHuntEnd(){
   ${HUNT.missed.length?`<div class="note">Not found: ${HUNT.missed.join(', ')}</div>`:''}
   <canvas id="h-card" width="1080" height="1920" style="width:min(100%,270px);border-radius:8px;border:1px solid var(--line);margin-top:10px"></canvas></div>
   <div class="h-acts"><button class="h-big g" id="h-save">⬇ Save story card</button><button class="h-big" id="h-done">Done</button></div><div class="note" id="h-msg"></div>`;
+  o.classList.add('endfull');
   drawCard($('h-card'),HUNT);
-  $('h-save').onclick=()=>saveCard(HUNT);
-  const close=async()=>{const s=Object.assign({},HUNT,{id:HUNT.date+'-'+HUNT.city+'-'+HUNT.t0});if(db&&canWrite&&HUNT.got.length){try{await db.doc('sessions/'+s.id).set(s)}catch(e){}}HUNT=null;try{localStorage.removeItem('hp_hunt')}catch(e){};o.hidden=true;$('resume').hidden=true;refresh()};
+  $('h-save').onclick=async()=>{if(await saveCard(HUNT))$('h-save').textContent='✓ Saved'};
+  const close=async()=>{try{HUNT.got.forEach(id=>dayLogAdd(HUNT.city,id,true))}catch(e){}const s=Object.assign({},HUNT,{id:HUNT.date+'-'+HUNT.city+'-'+HUNT.t0});if(db&&canWrite&&HUNT.got.length){try{await db.doc('sessions/'+s.id).set(s)}catch(e){}}HUNT=null;try{localStorage.removeItem('hp_hunt')}catch(e){};o.hidden=true;$('resume').hidden=true;refresh()};
   $('h-done').onclick=close;$('h-x').onclick=close;
 }
 // ---------- story card
@@ -776,9 +777,9 @@ async function drawCard(cv,s){
   ctxt('@DOH.INVADERS',1515,30,'#eef0ff');
 }
 async function saveCard(s){const msg=$('h-msg')||$('sc-msg');let dl=null;try{dl=await window.claude.use('downloads')}catch(e){}
-  if(!dl){if(msg)msg.textContent='Saving is not available in this view.';return}
+  if(!dl){if(msg)msg.textContent='Saving is not available in this view.';return false}
   const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;await drawCard(cv,s);
-  cv.toBlob(async b=>{try{await dl.save({filename:`hunt-${s.city}-${s.date}.png`,data:b});if(msg)msg.textContent='Saved. Post it as a Story.'}catch(e){if(msg)msg.textContent=e&&e.code==='declined'?'Cancelled.':'Could not save right now.'}},'image/png');
+  return new Promise(res=>cv.toBlob(async b=>{try{await dl.save({filename:`hunt-${s.city}-${s.date}.png`,data:b});if(msg)msg.textContent='Saved as hunt-'+s.city+'-'+s.date+'.png. Post it as a Story.';res(true)}catch(e){if(msg)msg.textContent=e&&e.code==='declined'?'Cancelled.':'Could not save right now.';res(false)}},'image/png'));
 }
 // ---------- photos
 let ASSETS=null;

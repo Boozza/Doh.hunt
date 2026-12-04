@@ -8,9 +8,9 @@ const PX={
   news:['#######..','#.....#..','#.###.###','#.....#.#','#.###.#.#','#.....#.#','#.###.#.#','########.'],
   me:['...###...','..#####..','..#####..','...###...','.........','..#####..','.#######.','#########','#########']};
 const pxSvg=rows=>{const w=rows[0].length,h=rows.length;let r='';rows.forEach((s,y)=>{for(let x=0;x<w;x++)if(s[x]==='#')r+=`<rect x="${x}" y="${y}" width="1" height="1"/>`});return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">${r}</svg>`};
-const TABS=[['map','Map'],['cities','Cities'],['hunt','Hunt'],['news','News'],['me','Me']];
+const TABS=[['map','Map'],['hunt','Hunt'],['me','Me']];
 const nav=document.createElement('nav');nav.className='bnav';nav.id='bnav';nav.setAttribute('aria-label','Main');
-nav.innerHTML=TABS.map(([k,l])=>`<button data-n="${k}" class="${k==='hunt'?'nh':''}"><span class="ni">${pxSvg(PX[k])}</span>${l}${k==='news'?'<span class="nbdg" id="nav-nb" hidden></span>':''}</button>`).join('');
+nav.innerHTML=TABS.map(([k,l])=>`<button data-n="${k}" class="${k==='hunt'?'nh':''}"><span class="ni">${pxSvg(PX[k])}</span>${l}${k==='me'?'<span class="nbdg" id="nav-nb" hidden></span>':''}</button>`).join('');
 document.body.appendChild(nav);
 const pg=document.createElement('div');pg.id='citiespg';pg.setAttribute('role','region');pg.setAttribute('aria-label','Cities');document.body.appendChild(pg);
 // Me: sub-sections
@@ -29,12 +29,12 @@ function closeOverlays(k){try{document.querySelectorAll('.thmenu:not([hidden])')
   const sb=$('srchbox');if(sb)sb.hidden=true;
   if(k!=='map'){try{hideWorldGrid()}catch(e){}try{if(typeof closeWorld==='function')closeWorld(false)}catch(e){}if(!$('card').hidden){selected=null;$('card').hidden=true;try{draw()}catch(e){}}}}
 window.closeOverlays=closeOverlays;
-function navGo(k,sub){const same=k===CUR;closeOverlays(k);
+function navGo(k,sub){const same=k===CUR;closeOverlays(k);{const hub=$('mehub');if(hub)hub.hidden=k!=='me'}
   if(k==='cities'){navMark('cities');renderCities();if(same)pg.scrollTo({top:0,behavior:'smooth'});return}
   if(k==='map'){$('t-list').click();navMark('map');setSheet('peek');if(same){try{fitCity()}catch(e){}}return}
   if(k==='hunt'){$('t-plan').click();navMark('hunt');setSheet('full');return}
   if(k==='news'){$('t-news').click();navMark('news');setSheet('full');if(same)$('p-news').scrollTo({top:0,behavior:'smooth'});return}
-  if(k==='me'){const cur=['t-score','t-album','t-mark'].find(id=>$(id).getAttribute('aria-selected')==='true');const t=$(sub||cur||'t-score');t.click();navMark('me');setSheet('full');renderRecent();if(same&&!sub){const b=document.querySelector('.panel .tabbody:not([hidden])');if(b)b.scrollTo({top:0,behavior:'smooth'})}}}
+  if(k==='me'){const cur=['t-score','t-album','t-mark'].find(id=>$(id).getAttribute('aria-selected')==='true');const t=$(sub||cur||'t-score');t.click();navMark('me');setSheet('full');renderMeHub();renderRecent();if(same&&!sub){const b=document.querySelector('.panel .tabbody:not([hidden])');if(b)b.scrollTo({top:0,behavior:'smooth'})}}}
 window.navGo=navGo;
 nav.onclick=e=>{const b=e.target.closest('button');if(b)navGo(b.dataset.n)};
 // nav height → sheet sizes
@@ -476,6 +476,32 @@ function tpSync(){const tp=$('tpick');if(!tp)return;const t=mode==='time';tp.hid
   $('tslider').oninput=e=>{$('budget').value=e.target.value;tpSync()};
   $('mode').addEventListener('click',()=>setTimeout(tpSync,0));tpSync()}}
 
+// v6.1 · a flash marked from any card also moves the hunt card (backlog #3, #12)
+function huntSyncFlash(id,on){if(!HUNT||!city||HUNT.city!==city.code)return;let ch=false;
+  if(on){if(!HUNT.got.includes(id)&&!HUNT.missed.includes(id)&&HUNT.stops.includes(id)){HUNT.got.push(id);ch=true;
+    if(HUNT.stops[HUNT.idx]===id)HUNT.idx++;while(HUNT.idx<HUNT.stops.length&&HUNT.got.includes(HUNT.stops[HUNT.idx]))HUNT.idx++}}
+  else if(HUNT.got.includes(id)){HUNT.got=HUNT.got.filter(x=>x!==id);ch=true;if(HUNT.stops[HUNT.idx-1]===id)HUNT.idx--}
+  if(!ch)return;saveHunt();const o=$('hunt');if(o&&!o.hidden)renderHunt()}
+{const _tf=toggleFlash;toggleFlash=function(id,on){_tf(id,on);try{huntSyncFlash(id,on)}catch(e){}try{if(city&&!(HUNT&&HUNT.city===city.code))dayLogAdd(city.code,id,on)}catch(e){}}}
+
+// v6.1 · Me hub: cities, news, history and backup in one place; manual marks feed the day history (backlog #13)
+(function(){const pan=document.querySelector('.panel');if(!pan||$('mehub'))return;const h=document.createElement('div');h.id='mehub';h.className='mehub';h.hidden=true;pan.insertBefore(h,pan.querySelector('.tabs'))})();
+function dayLogAdd(code,id,on){try{const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const d=new Date().toISOString().slice(0,10);let r=L.find(x=>x.d===d&&x.c===code);
+  if(on){if(!r){r={d,c:code,ids:[]};L.push(r)}if(!r.ids.includes(id))r.ids.push(id)}
+  else if(r){r.ids=r.ids.filter(x=>x!==id);if(!r.ids.length)L.splice(L.indexOf(r),1)}
+  localStorage.setItem('hp_days',JSON.stringify(L.slice(-60)))}catch(e){}}
+function renderMeHub(){const h=$('mehub');if(!h)return;
+  let L=[];try{L=JSON.parse(localStorage.getItem('hp_days')||'[]')}catch(e){}
+  const nb=$('nbadge');const fresh=nb&&!nb.hidden?+nb.textContent||0:0;
+  const cs=DATA.cities.map(c=>({c,n:flashedOf(c.code).size})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
+  h.innerHTML=`<div class="mehead">Me</div>
+  <div class="mesec"><b>Cities</b><button class="btn" data-go="cities">All cities ›</button></div>
+  <div class="merows">${cs.map(x=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(x.c.code))}</b><span>${x.n} flashed</span></span></div>`).join('')||'<p class="note">No flashes yet.</p>'}</div>
+  <div class="mesec"><b>News</b><button class="btn" data-go="news">Open news${fresh?' ('+fresh+' new)':''} ›</button></div>
+  <div class="mesec"><b>History</b></div>
+  <div class="merows">${L.slice().reverse().slice(0,6).map(r=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(r.c))} · ${r.d}</b><span>${r.ids.length} flashed</span></span></div>`).join('')||'<p class="note">No history yet.</p>'}</div>
+  <div class="mesec"><b>Data</b><button class="btn" data-go="backup">Back up ›</button></div>`;
+  h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='backup')navGo('me','t-mark');else navGo(k)})}
 navMark('map');setTimeout(()=>{try{setSheet(MF.st||'peek')}catch(e){}},0);
 addEventListener('resize',()=>{try{setSheet(MF.st)}catch(e){}});
 })();
