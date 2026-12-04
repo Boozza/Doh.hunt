@@ -435,6 +435,7 @@ html.mf .leaflet-top{top:var(--hb,60px)}
         <label class="check"><input type="checkbox" id="loop" checked> Loop back to start</label><label class="check" id="endhotel-l"><input type="checkbox" id="endhotel"> Finish at my hotel</label>
         </details>
         <label class="check" id="fixroute-l" hidden><input type="checkbox" id="fixroute" checked> Follow my trip route <span class="note" id="fixroute-n"></span></label>
+        <button class="btn" id="fixroute-x" type="button" hidden title="Remove the saved trip route" aria-label="Remove the saved trip route">✕ Remove route</button>
         <label class="check"><input type="checkbox" id="dmg" checked> Include damaged pieces</label>
         <button class="go" id="plan">PLAN TODAY</button>
         <div class="result" id="result" hidden></div>
@@ -1151,7 +1152,12 @@ function extractIds(text){const found=new Map(),unknown=new Set();const re=/\b([
   return {found,unknown}}
 $('impfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('imptext').value=String(r.result).slice(0,2e6);$('impmsg').textContent='File loaded: '+f.name;$('impmsg').className='save'};r.readAsText(f)};
 $('impgo').onclick=async()=>{
-  const {found,unknown}=extractIds($('imptext').value);const msg=$('impmsg');
+  const msg=$('impmsg');let raw=String($('imptext').value||'');
+  // v7.1: a backup file (JSON) is not a code list – its keys/values were being read as invader codes.
+  if(/^\s*[\[{]/.test(raw)){let j=null;try{j=JSON.parse(raw)}catch(e){}
+    if(j&&!Array.isArray(j)){msg.textContent='This is a backup file, not a code list. Use ♻ Restore in the “Import photos · backup · restore” section instead.';msg.className='save warn';return}
+    if(Array.isArray(j))raw=j.filter(x=>typeof x==='string').join(' ')}
+  const {found,unknown}=extractIds(raw);
   if(!found.size){msg.textContent='No invader codes found. Codes look like LDN_67.';msg.className='save warn';return}
   let total=0,parts=[];msg.textContent='Importing…';msg.className='save';
   for(const [code,ids] of found){
@@ -1182,7 +1188,7 @@ function legOf(d,cfg){const m=(cfg.travel==='walk'||d<=cfg.maxWalk)?'walk':cfg.t
 const LEGICON={walk:pxi('walk',14),transit:pxi('bus',14),taxi:pxi('taxi',14)}, GMODE={walk:'walking',transit:'transit',taxi:'driving'};
 function legUrl(a,b,m){return `https://www.google.com/maps/dir/?api=1&travelmode=${GMODE[m]}&origin=${a[0]},${a[1]}&destination=${b[0]},${b[1]}`}
 function plan(o={}){
-  if(o.fixed&&o.fixed.start&&o.fixed.start.lat){try{localStorage.setItem('hp_start_'+city.code,JSON.stringify([o.fixed.start.lat,o.fixed.start.lon]))}catch(e){};startSrc='pin';start=[o.fixed.start.lat,o.fixed.start.lon]}
+  if(o.fixed&&o.fixed.start&&o.fixed.start.lat&&startSrc!=='gps'){try{localStorage.setItem('hp_start_'+city.code,JSON.stringify([o.fixed.start.lat,o.fixed.start.lon]))}catch(e){};startSrc='pin';start=[o.fixed.start.lat,o.fixed.start.lon]}
   const cfg=Object.assign(travelCfg(),o.cfg||{});const stopMin=Math.max(0,+$('stop').value||0), loopChk=$('loop').checked;
   const endHotel=!loopChk&&$('endhotel').checked&&HOTEL;const endPt=loopChk?start:(endHotel?[HOTEL.lat,HOTEL.lon]:null);const loop=!!endPt;
   const budget=Math.max(0.1,o.budget||+$('budget').value||60);
@@ -1570,7 +1576,8 @@ function drawStreets(lw){const S=city&&city.streets;if(!S)return false;const z=v
 // ---- v43 · fixed trip route: the hunt order from the trip plan (e.g. Tripsy). Arrives by a private link (#route=…), kept on this device + private sync only – never in the repo.
 function routeLS(){try{return JSON.parse(localStorage.getItem('hp_routes')||'{}')}catch(e){return {}}}
 function routeFor(code){if(!code)return null;if(TRIP&&TRIP.city===code&&TRIP.route&&TRIP.route.ids&&TRIP.route.ids.length)return TRIP.route;const r=routeLS()[code];return r&&r.ids&&r.ids.length?r:null}
-function syncFixUI(){const l=$('fixroute-l');if(!l)return;const r=city&&routeFor(city.code);l.hidden=!r;if(r){const left=r.ids.filter(id=>!flashed.has(id)).length;$('fixroute-n').textContent='('+left+'/'+r.ids.length+' left'+(r.start&&r.start.name?' · start '+r.start.name:'')+')'}}
+function removeFixRoute(){if(!city)return;const all=routeLS();delete all[city.code];try{localStorage.setItem('hp_routes',JSON.stringify(all))}catch(e){}if(TRIP&&TRIP.city===city.code){TRIP=Object.assign({},TRIP,{route:null});try{tripChanged(TRIP)}catch(e){}}syncFixUI();toast('Trip route removed')}
+function syncFixUI(){const l=$('fixroute-l');if(!l)return;const r=city&&routeFor(city.code);l.hidden=!r;const xb=$('fixroute-x');if(xb){xb.hidden=!r;xb.onclick=removeFixRoute}if(r){const left=r.ids.filter(id=>!flashed.has(id)).length;$('fixroute-n').textContent='('+left+'/'+r.ids.length+' left'+(r.start&&r.start.name?' · start '+r.start.name:'')+')'}}
 {const _st=setTrip;setTrip=function(t){if(t&&t.city&&!(t.route&&t.route.ids)){const r=routeLS()[t.city];if(r&&r.ids&&r.ids.length){t=Object.assign({},t,{route:r});setTimeout(()=>{try{tripChanged(t)}catch(e){}},1500)}}
   else if(t&&t.city&&t.route&&t.route.ids){const all=routeLS();if(JSON.stringify(all[t.city])!==JSON.stringify(t.route)){all[t.city]=t.route;try{localStorage.setItem('hp_routes',JSON.stringify(all))}catch(e){}}}
   const r=_st.call(this,t);try{syncFixUI()}catch(e){}return r}}

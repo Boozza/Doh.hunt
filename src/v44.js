@@ -485,7 +485,7 @@ function huntSyncFlash(id,on){if(!HUNT||!city||HUNT.city!==city.code)return;let 
 {const _tf=toggleFlash;toggleFlash=function(id,on){_tf(id,on);try{huntSyncFlash(id,on)}catch(e){}try{if(city&&!(HUNT&&HUNT.city===city.code))dayLogAdd(city.code,id,on)}catch(e){}}}
 
 // v6.1 · Me hub: cities, news, history and backup in one place; manual marks feed the day history (backlog #13)
-(function(){const pan=document.querySelector('.panel');if(!pan||$('mehub'))return;const h=document.createElement('div');h.id='mehub';h.className='mehub';h.hidden=true;pan.insertBefore(h,pan.querySelector('.tabs'))})();
+(function(){const sc=$('p-score');if(!sc||$('mehub'))return;const h=document.createElement('div');h.id='mehub';h.className='mehub';h.hidden=true;sc.insertBefore(h,sc.firstChild)})();
 function dayLogAdd(code,id,on){try{const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const d=new Date().toISOString().slice(0,10);let r=L.find(x=>x.d===d&&x.c===code);
   if(on){if(!r){r={d,c:code,ids:[]};L.push(r)}if(!r.ids.includes(id))r.ids.push(id)}
   else if(r){r.ids=r.ids.filter(x=>x!==id);if(!r.ids.length)L.splice(L.indexOf(r),1)}
