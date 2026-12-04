@@ -264,3 +264,8 @@ html.mf .hunt .h-big.g{background:var(--gfill);-webkit-backdrop-filter:var(--gbl
 html.mf .hunt .h-big.r{background:var(--gfill);-webkit-backdrop-filter:var(--gblur);backdrop-filter:var(--gblur);border:2px solid var(--red);color:var(--red)}
 html.mf .hunt .h-big{border-radius:18px}
 html.mf .mehub .mesec{padding:6px 2px}
+
+/* v8.0 · one glass surface for every container, menu and secondary control on mobile (selected and primary states keep their colour) */
+html.mf :is(.tabs,#mesub,.fchip,.thmenu,#sb-panel,.mehub .merows,#sc-tot .stat,.cp-tot,.btn:not(.y):not(.g):not(.r):not(.nh):not(.go):not(.mic),select,.srch input,.srch ul:not(:empty)){background:var(--gfill);-webkit-backdrop-filter:var(--gblur);backdrop-filter:var(--gblur);border-color:var(--gedge)}
+html.mf :is(.tabs,#mesub) :is([role=tab],button):not([aria-selected=true]):not(:hover){background:transparent;border-color:transparent;box-shadow:none}
+html.mf .tabs [aria-selected=true],html.mf #mesub [aria-selected=true]{-webkit-backdrop-filter:none;backdrop-filter:none}
