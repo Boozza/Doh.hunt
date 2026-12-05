@@ -270,7 +270,7 @@ async function pDel(k){const d=await PDB;if(!d)return;return new Promise(res=>{t
 storePhoto=async function(id,blob,date){date=date||TODAY();if(!(await pPut(id,{blob,date})))throw new Error('Could not save on this device');if(PHOTOS[id]&&PHOTOS[id].url&&PHOTOS[id].url.startsWith('blob:'))URL.revokeObjectURL(PHOTOS[id].url);PHOTOS[id]={code:id,url:URL.createObjectURL(blob),date};return PHOTOS[id]};
 removePhoto=async function(id){const p=PHOTOS[id];delete PHOTOS[id];await pDel(id);if(p&&p.url&&p.url.startsWith('blob:'))URL.revokeObjectURL(p.url)};
 pickPhoto=async function(id,after){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
-  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const blob=await shrink(f,1400);const date=new Date().toISOString().slice(0,10);
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const blob=await cropPhoto(f);if(!blob){toast('Cancelled');return};const date=new Date().toISOString().slice(0,10);
     if(!(await pPut(id,{blob,date}))){toast('Could not save the photo on this device');return}
     if(PHOTOS[id]&&PHOTOS[id].url&&PHOTOS[id].url.startsWith('blob:'))URL.revokeObjectURL(PHOTOS[id].url);
     PHOTOS[id]={code:id,url:URL.createObjectURL(blob),date};toast('Photo saved for '+id+' (on this device)');renderGallery();after&&after()}catch(e){toast('Photo failed – try again')}};
