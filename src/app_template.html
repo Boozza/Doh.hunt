@@ -706,8 +706,12 @@ function renderHunt(){
   const hc=HUNT.cfg||{travel:'walk',maxWalk:1,v:4.5};const p=prevPoint(),dist=walk(p,[i[1],i[2]]),LG=legOf(dist,hc),dir=DIRS[Math.round(bearing(p,[i[1],i[2]])/45)%8];
   const mins=Math.round(huntElapsed()/60000),pts=HUNT.got.reduce((s,id)=>s+((invById(id)||[0,0,0,0])[3]),0);
   const ph=PHOTOS[i[0]];
-  o.innerHTML=`<div class="h-top"><span>STOP ${HUNT.idx+1}/${HUNT.stops.length}</span><span>⏱ ${fmtMin(mins)}</span><span style="color:var(--yellow)">+${pts} PTS</span><button class="btn" id="h-close" aria-label="Minimize">▾</button></div>
+  const lastOwn=[...HUNT.got].reverse().map(id=>PHOTOS[id]).find(Boolean);
+  const grid=HUNT.stops.map((id,k)=>`<i class="${HUNT.got.includes(id)?'on':HUNT.missed.includes(id)?'miss':k===HUNT.idx?'cur':''}" title="${id}"></i>`).join('');
+  o.style.setProperty('--hbg',lastOwn?`url("${blobUrl(lastOwn)}")`:'none');
+  o.innerHTML=`<div class="h-bgimg" aria-hidden="true"></div><div class="h-top"><span>STOP ${HUNT.idx+1}/${HUNT.stops.length}</span><span>⏱ ${fmtMin(mins)}</span><span style="color:var(--yellow)">+${pts} PTS</span><button class="btn" id="h-close" aria-label="Minimize">▾</button></div>
   <div class="h-bar"><i style="width:${100*HUNT.idx/HUNT.stops.length}%"></i></div>
+  <div class="h-grid" aria-label="Hunt progress">${grid}</div>
   <div class="h-main"><div class="h-code">${i[0]}</div><div class="h-pts" style="color:${ptColor(i[3])}">${i[3]} PTS${i[4]!=='ok'?' · <span class="tag">'+i[4]+'</span>':''}</div>
   <div class="h-dir"><span class="arrow" style="transform:rotate(${bearing(p,[i[1],i[2]])}deg)">▲</span> ${(dist*1000>=1000?dist.toFixed(1)+' km':Math.round(dist*1000/10)*10+' m')} ${dir} <span class="note">from ${HUNT.idx?'last stop':'start'}</span></div>
   ${ph?`<img class="h-ph" src="${blobUrl(ph)}" alt="Your photo of ${i[0]}">`:''}

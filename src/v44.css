@@ -270,3 +270,12 @@ html.mf :is(.tabs,#mesub,.fchip,.thmenu,#sb-panel,.mehub .merows,#sc-tot .stat,.
 html.mf :is(.tabs,#mesub) :is([role=tab],button):not([aria-selected=true]):not(.on):not(:hover){background:transparent;border-color:transparent;box-shadow:none}
 html.mf #mesub button.on{background:var(--yellow);color:#1a1400;font-weight:600}
 html.mf .tabs [aria-selected=true],html.mf #mesub [aria-selected=true]{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* v9.0 · hunt card: your own photo as a blurred backdrop, and a pixel-grid progress strip (one square per stop) */
+#hunt{position:relative;isolation:isolate;overflow:hidden}
+#hunt .h-bgimg{position:absolute;inset:-20px;z-index:-1;background:var(--hbg,none) center/cover no-repeat;filter:blur(18px) saturate(.9) brightness(.3);pointer-events:none}
+#hunt .h-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(12px,1fr));gap:3px;margin:8px 0 10px}
+#hunt .h-grid i{display:block;aspect-ratio:1;border-radius:2px;background:rgba(255,255,255,.12)}
+#hunt .h-grid i.on{background:var(--green)}
+#hunt .h-grid i.miss{background:var(--pink);opacity:.55}
+#hunt .h-grid i.cur{background:var(--yellow);box-shadow:0 0 0 2px rgba(255,217,15,.35)}
