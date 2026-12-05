@@ -487,8 +487,9 @@ function huntSyncFlash(id,on){if(!HUNT||!city||HUNT.city!==city.code)return;let 
 
 // v6.1 · Me hub: cities, news, history and backup in one place; manual marks feed the day history (backlog #13)
 (function(){const sc=$('p-score');if(!sc||$('mehub'))return;const h=document.createElement('div');h.id='mehub';h.className='mehub';h.hidden=true;sc.insertBefore(h,sc.firstChild)})();
-function localDay(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
-function dayLogAdd(code,id,on){try{const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const d=localDay();let r=L.find(x=>x.d===d&&x.c===code);
+function dayOf(ms){const t=new Date(ms);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+function localDay(){return dayOf(Date.now())}
+function dayLogAdd(code,id,on,dateOv){try{const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const d=dateOv||(HUNT&&HUNT.city===code&&HUNT.t0?dayOf(HUNT.t0):localDay());let r=L.find(x=>x.d===d&&x.c===code);
   if(on){if(!r){r={d,c:code,ids:[]};L.push(r)}if(!r.ids.includes(id))r.ids.push(id)}
   else if(r){r.ids=r.ids.filter(x=>x!==id);if(!r.ids.length)L.splice(L.indexOf(r),1)}
   localStorage.setItem('hp_days',JSON.stringify(L.slice(-60)))}catch(e){}}
@@ -503,11 +504,19 @@ function renderMeHub(){const h=$('mehub');if(!h)return;
   <div class="merows">${cs.map(x=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(x.c.code))}</b><span>${x.n} flashed</span></span></div>`).join('')||'<p class="note">No flashes yet.</p>'}</div>
   <div class="mesec"><b>History</b></div>
   <div class="merows">${L.slice().reverse().slice(0,6).map(r=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(r.c))} · ${r.d}</b><span>${r.ids.length} flashed</span></span></div>`).join('')||'<p class="note">No history yet.</p>'}</div>
+  <div class="mesec"><b>Add a past flash</b></div>
+  <div class="merows"><div class="mrow" style="flex-wrap:wrap;gap:6px"><input id="pf-code" placeholder="MUN_17" autocomplete="off" style="flex:1;min-width:90px"><input type="date" id="pf-date" style="flex:1;min-width:120px"><button class="btn" id="pf-add">Add</button></div><p class="note" style="margin:4px 0 0">Marks it flashed in the city selected at the top, on the date you choose (for a hunt that was not logged on its day).</p></div>
   <div class="mesec"><b>Blocked for now</b></div>
   <div class="merows">${Object.entries(BLOCKED).sort((a,b)=>a[1].d.localeCompare(b[1].d)).map(([id,v])=>{const age=Math.floor((Date.now()-Date.parse(v.d))/864e5);return `<div class="mrow"><span class="mtx"><b>${escapeHtml(id)}</b><span>blocked ${v.d}${age>=30?' · check again?':''}</span></span><button class="btn" data-unblock="${escapeHtml(id)}">Back in play</button></div>`}).join('')||'<p class="note">Nothing blocked.</p>'}</div>
   <div class="mesec"><b>Data</b><button class="btn" data-go="backup">Back up ›</button></div>`;
   h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='backup')navGo('me','t-mark');else navGo(k)});
-  h.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{setBlocked(b.dataset.unblock,false);renderMeHub();try{draw()}catch(e){}})}
+  h.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{setBlocked(b.dataset.unblock,false);renderMeHub();try{draw()}catch(e){}});
+  const pa=h.querySelector('#pf-add');if(pa)pa.onclick=()=>{const code=(h.querySelector('#pf-code').value||'').trim().toUpperCase().replace(/^([A-Z]+)_?0*(\d+)$/,(m,a,b)=>a+'_'+b.padStart(2,'0'));const date=h.querySelector('#pf-date').value;
+    if(!city||!code||!date){toast('Pick the date and type the invader code');return}
+    const inv=DATA.cities.find(c=>c.code===city.code);if(!inv||!inv.inv.some(i=>i[0]===code)){toast(code+' is not in '+city.code);return}
+    const had=flashedOf(city.code).has(code);
+    if(!had){flashedSetFor(city.code,code,true);dayLogAdd(city.code,code,false)}
+    dayLogAdd(city.code,code,true,date);toast(code+' added for '+date);renderMeHub();try{draw()}catch(e){}}}
 navMark('map');setTimeout(()=>{try{setSheet(MF.st||'peek')}catch(e){}},0);
 addEventListener('resize',()=>{try{setSheet(MF.st)}catch(e){}});
 })();
