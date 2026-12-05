@@ -774,10 +774,17 @@ function renderHuntEnd(){
   $('h-done').onclick=close;$('h-x').onclick=close;
 }
 // ---------- story card
+function loadImgSafe(u){return new Promise(res=>{if(!u)return res(null);const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=u})}
+function coverDraw(x,im,dx,dy,dw,dh){const r=Math.max(dw/im.width,dh/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,dx+(dw-w)/2,dy+(dh-h)/2,w,h)}
 async function drawCard(cv,s){
   try{await document.fonts.load('40px "Press Start 2P"')}catch(e){}
   const x=cv.getContext('2d'),W2=1080,H2=1920;const P=sz=>`${sz}px "Press Start 2P", monospace`;
   x.fillStyle='#0a0d1c';x.fillRect(0,0,W2,H2);
+  // your own photos of this hunt's invaders: a faint gallery grid behind everything (no photo → plain background)
+  const photoOf=new Map();
+  await Promise.all((s.got||[]).map(async id=>{const p=(typeof PHOTOS!=='undefined')&&PHOTOS[id];if(!p)return;const im=await loadImgSafe(blobUrl(p));if(im)photoOf.set(id,im)}));
+  const tile=270;let ti=0;for(const im of photoOf.values()){const cx=(ti%4)*tile,cy=Math.floor(ti/4)*tile;x.save();x.beginPath();x.rect(cx,cy,tile,tile);x.clip();x.globalAlpha=.3;coverDraw(x,im,cx,cy,tile,tile);x.restore();ti++}
+  x.fillStyle='rgba(10,13,28,.55)';x.fillRect(0,0,W2,H2);
   for(let k=0;k<160;k++){x.fillStyle=k%3?'#2a3366':'#5a63a0';const a=(k*7919)%W2,b=(k*104729)%H2;x.fillRect(a,b,3,3)}
   x.strokeStyle='#2878ff';x.lineWidth=10;x.strokeRect(24,24,W2-48,H2-48);
   const ctxt=(t,y,sz,c)=>{x.font=P(sz);x.fillStyle=c;const w=x.measureText(t).width;x.fillText(t,(W2-w)/2,y)};
@@ -789,9 +796,9 @@ async function drawCard(cv,s){
   if(all.length){const la=all.map(i=>i[1]).concat([s.start[0]]),lo=all.map(i=>i[2]).concat([s.start[1]]);const a=Math.min(...la),b=Math.max(...la),c=Math.min(...lo),d=Math.max(...lo);
     const bx=160,by=930,bw=760,bh=420,cl=Math.cos((a+b)/2*Math.PI/180);const k=Math.min(bw/(((d-c)||1e-4)*cl),bh/((b-a)||1e-4));
     const mp=(p,q)=>[bx+bw/2+(q-(c+d)/2)*cl*k,by+bh/2-(p-(a+b)/2)*k];
-    x.fillStyle='#121733';x.fillRect(bx-30,by-30,bw+60,bh+60);
+    x.fillStyle='rgba(18,23,51,.78)';x.fillRect(bx-30,by-30,bw+60,bh+60);
     x.strokeStyle='#ff5aa8';x.lineWidth=6;x.setLineDash([18,12]);x.beginPath();let first=true;[[s.start[0],s.start[1]]].concat(pts.map(i=>[i[1],i[2]])).forEach(([p,q])=>{const [u,v]=mp(p,q);first?x.moveTo(u,v):x.lineTo(u,v);first=false});x.stroke();x.setLineDash([]);
-    pts.forEach(i=>{const [u,v]=mp(i[1],i[2]);x.fillStyle=ptColor(i[3]);x.fillRect(u-14,v-14,28,28)});
+    pts.forEach(i=>{const [u,v]=mp(i[1],i[2]);const im=photoOf.get(i[0]);if(im){x.save();x.beginPath();x.rect(u-34,v-34,68,68);x.clip();coverDraw(x,im,u-34,v-34,68,68);x.restore();x.strokeStyle=ptColor(i[3]);x.lineWidth=5;x.strokeRect(u-34,v-34,68,68)}else{x.fillStyle=ptColor(i[3]);x.fillRect(u-14,v-14,28,28)}});
     miss.forEach(i=>{const [u,v]=mp(i[1],i[2]);x.strokeStyle='#ff4d5e';x.lineWidth=6;x.beginPath();x.moveTo(u-12,v-12);x.lineTo(u+12,v+12);x.moveTo(u+12,v-12);x.lineTo(u-12,v+12);x.stroke()});
     const [u,v]=mp(s.start[0],s.start[1]);x.fillStyle='#ffd90f';x.beginPath();x.arc(u,v,12,0,7);x.fill();}
   x.font=P(22);x.fillStyle='#8d94bf';const codes=s.got.slice(0,10).join('  ')+(s.got.length>10?'  +'+(s.got.length-10):'');let line='',yy=1425;codes.split('  ').forEach(w=>{if(x.measureText(line+w).width>900){ctxt(line.trim(),yy,22,'#8d94bf');yy+=40;line=''}line+=w+'  '});if(line)ctxt(line.trim(),yy,22,'#8d94bf');
