@@ -105,7 +105,12 @@ function cityName(code){const c=CITYBY.get(code);return c?(c.name&&c.name!==c.co
 const rb=document.createElement('div');rb.id='recentbox';
 {const sc=$('p-score');if(sc)sc.prepend(rb)}
 let RALL=false;
-function renderRecent(){const V=allVisits();
+// My recent flashes: history-file visits plus every day logged by a mark or a hunt (a day inside a visit's range joins that visit)
+function mergedVisits(){const V=allVisits().map(v=>Object.assign({},v,{ids:[...v.ids]}));let L=[];try{L=JSON.parse(localStorage.getItem('hp_days')||'[]')}catch(e){}
+  L.forEach(r=>{if(!r||!r.d||!r.c||!(r.ids||[]).length)return;const v=V.find(x=>x.code===r.c&&x.from<=r.d&&r.d<=x.to);
+    if(v){r.ids.forEach(id=>{if(!v.ids.includes(id))v.ids.push(id)})}else V.push({code:r.c,from:r.d,to:r.d,ids:[...r.ids]})});
+  return V.sort((a,b)=>b.from.localeCompare(a.from))}
+function renderRecent(){const V=mergedVisits();
   rb.innerHTML=`<div class="rh"><span class="lbl">MY RECENT FLASHES</span><label class="btn" style="cursor:pointer">📥 History file<input type="file" id="hist-in" accept=".json,application/json" hidden></label></div>`+
   (V.length?V.slice(0,RALL?V.length:8).map((v,k)=>`<div class="rv" data-k="${k}"><div class="t"><span><b>${escapeHtml(cityName(v.code))}</b> · ${fmtRange(v.from,v.to)}</span><span>${v.ids.length} flashed · ${ptsOf(v.ids).toLocaleString()} pts</span></div>${strip(v.ids,5)}</div>`).join('')
    :'<p class="note" style="margin:0">Load your hunt history file (made from your photo library) to see each visit with its real dates.</p>');
