@@ -18,7 +18,7 @@ const P=document.querySelector('.panel');
 const ms=document.createElement('div');ms.className='seg';ms.id='mesub';
 ms.innerHTML='<button data-t="t-score">Score</button><button data-t="t-album">Album</button><button data-t="t-mark">Mark</button>';
 {const q=P&&P.querySelector('.mfquick');if(q)q.after(ms);else if(P)P.prepend(ms)}
-ms.onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=$(b.dataset.t);if(t)t.click();setSheet('full')};
+ms.onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=$(b.dataset.t);if(t)t.click();ms.querySelectorAll('button').forEach(x=>x.classList.toggle('on',!!$(x.dataset.t)&&$(x.dataset.t).getAttribute('aria-selected')==='true'));setSheet('full')};
 const TAB2NAV={'t-plan':'hunt','t-list':'map','t-news':'news','t-score':'me','t-album':'me','t-mark':'me'};
 let CUR='map';
 function navMark(k){CUR=k;nav.querySelectorAll('button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.n===k));nav.querySelectorAll('button[aria-current]').forEach(b=>b.setAttribute('aria-current','page'));
@@ -483,11 +483,12 @@ function huntSyncFlash(id,on){if(!HUNT||!city||HUNT.city!==city.code)return;let 
     if(HUNT.stops[HUNT.idx]===id)HUNT.idx++;while(HUNT.idx<HUNT.stops.length&&HUNT.got.includes(HUNT.stops[HUNT.idx]))HUNT.idx++}}
   else if(HUNT.got.includes(id)){HUNT.got=HUNT.got.filter(x=>x!==id);ch=true;if(HUNT.stops[HUNT.idx-1]===id)HUNT.idx--}
   if(!ch)return;saveHunt();const o=$('hunt');if(o&&!o.hidden)renderHunt()}
-{const _tf=toggleFlash;toggleFlash=function(id,on){_tf(id,on);try{huntSyncFlash(id,on)}catch(e){}try{const mh=$('mehub');if(mh&&!mh.hidden)renderMeHub()}catch(e){}try{if(typeof draw==='function')draw()}catch(e){}try{if(city&&!(HUNT&&HUNT.city===city.code))dayLogAdd(city.code,id,on)}catch(e){}}}
+{const _tf=toggleFlash;toggleFlash=function(id,on){_tf(id,on);try{huntSyncFlash(id,on)}catch(e){}try{const mh=$('mehub');if(mh&&!mh.hidden)renderMeHub()}catch(e){}try{if(typeof draw==='function')draw()}catch(e){}try{if(city)dayLogAdd(city.code,id,on)}catch(e){}}}
 
 // v6.1 · Me hub: cities, news, history and backup in one place; manual marks feed the day history (backlog #13)
 (function(){const sc=$('p-score');if(!sc||$('mehub'))return;const h=document.createElement('div');h.id='mehub';h.className='mehub';h.hidden=true;sc.insertBefore(h,sc.firstChild)})();
-function dayLogAdd(code,id,on){try{const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const d=new Date().toISOString().slice(0,10);let r=L.find(x=>x.d===d&&x.c===code);
+function localDay(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
+function dayLogAdd(code,id,on){try{const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const d=localDay();let r=L.find(x=>x.d===d&&x.c===code);
   if(on){if(!r){r={d,c:code,ids:[]};L.push(r)}if(!r.ids.includes(id))r.ids.push(id)}
   else if(r){r.ids=r.ids.filter(x=>x!==id);if(!r.ids.length)L.splice(L.indexOf(r),1)}
   localStorage.setItem('hp_days',JSON.stringify(L.slice(-60)))}catch(e){}}
