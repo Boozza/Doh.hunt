@@ -494,7 +494,10 @@ function huntSyncFlash(id,on){if(!HUNT||!city||HUNT.city!==city.code)return;let 
 (function(){const sc=$('p-score');if(!sc||$('mehub'))return;const h=document.createElement('div');h.id='mehub';h.className='mehub';h.hidden=true;sc.insertBefore(h,sc.firstChild)})();
 function dayOf(ms){const t=new Date(ms);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function localDay(){return dayOf(Date.now())}
-function dayLogAdd(code,id,on,dateOv){try{const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const d=dateOv||(HUNT&&HUNT.city===code&&HUNT.t0?dayOf(HUNT.t0):localDay());let r=L.find(x=>x.d===d&&x.c===code);
+// remembers where a removed flash was logged, so an accidental un-mark and re-mark (within 10 min) lands on the same day
+function undoDay(code,id,on){try{if(!on){const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const hit=L.filter(x=>x.c===code&&(x.ids||[]).includes(id)).sort((a,b)=>b.d.localeCompare(a.d))[0];if(hit)localStorage.setItem('hp_undo',JSON.stringify({code,id,d:hit.d,t:Date.now()}))}
+  else{const u=JSON.parse(localStorage.getItem('hp_undo')||'null');if(u&&u.code===code&&u.id===id&&Date.now()-u.t<10*60*1000){localStorage.removeItem('hp_undo');return u.d}}}catch(e){}return null}
+function dayLogAdd(code,id,on,dateOv){try{const L=JSON.parse(localStorage.getItem('hp_days')||'[]');const d=dateOv||(on?undoDay(code,id,true):undoDay(code,id,false))||(HUNT&&HUNT.city===code&&HUNT.t0?dayOf(HUNT.t0):localDay());let r=L.find(x=>x.d===d&&x.c===code);
   if(on){if(!r){r={d,c:code,ids:[]};L.push(r)}if(!r.ids.includes(id))r.ids.push(id)}
   else if(r){r.ids=r.ids.filter(x=>x!==id);if(!r.ids.length)L.splice(L.indexOf(r),1)}
   localStorage.setItem('hp_days',JSON.stringify(L.slice(-60)))}catch(e){}}
