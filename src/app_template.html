@@ -757,6 +757,7 @@ function flashedSetFor(code,id,on){
   if(city&&city.code===code){toggleFlash(id,on);return}
   const s=flashedOf(code);on?s.add(id):s.delete(id);allFlashed[code]=s;const arr=[...s].sort();
   try{localStorage.setItem('hp_fl_'+code,JSON.stringify(arr))}catch(e){}
+  try{dayLogAdd(code,id,on)}catch(e){}
   if(db&&canWrite)db.doc('flashed/'+code).set({ids:arr,city:code}).catch(()=>{});renderScore();
 }
 function renderHuntEnd(){
