@@ -513,12 +513,18 @@ function renderMeHub(){const h=$('mehub');if(!h)return;
   <div class="mesec"><b>History</b></div>
   <div class="merows">${L.slice().reverse().slice(0,6).map(r=>`<div class="mrow"><span class="mtx"><b>${escapeHtml(cityName(r.c))} · ${r.d}</b><span>${r.ids.length} flashed</span></span></div>`).join('')||'<p class="note">No history yet.</p>'}</div>
   <div class="mesec"><b>Add a past flash</b></div>
-  <div class="merows"><div class="mrow" style="flex-wrap:wrap;gap:6px"><input id="pf-code" placeholder="MUN_17" autocomplete="off" style="flex:1;min-width:90px"><input type="date" id="pf-date" style="flex:1;min-width:120px"><button class="btn" id="pf-add">Add</button></div><p class="note" style="margin:4px 0 0">Marks it flashed in the city selected at the top, on the date you choose (for a hunt that was not logged on its day).</p></div>
+  <div class="merows"><div class="mrow" style="flex-wrap:wrap;gap:6px"><input id="pf-code" placeholder="MUN_17" autocomplete="off" style="flex:1;min-width:90px"><input type="date" id="pf-date" style="flex:1;min-width:120px"><button class="btn" id="pf-add">Add</button><button class="btn" id="pf-del">Remove from that day</button></div><p class="note" style="margin:4px 0 0">Add: marks it flashed in the city selected at the top, on the date you choose. Remove: takes it out of that date in My recent flashes only (its flashed mark stays).</p></div>
   <div class="mesec"><b>Blocked for now</b></div>
   <div class="merows">${Object.entries(BLOCKED).sort((a,b)=>a[1].d.localeCompare(b[1].d)).map(([id,v])=>{const age=Math.floor((Date.now()-Date.parse(v.d))/864e5);return `<div class="mrow"><span class="mtx"><b>${escapeHtml(id)}</b><span>blocked ${v.d}${age>=30?' · check again?':''}</span></span><button class="btn" data-unblock="${escapeHtml(id)}">Back in play</button></div>`}).join('')||'<p class="note">Nothing blocked.</p>'}</div>
   <div class="mesec"><b>Data</b><button class="btn" data-go="backup">Back up ›</button></div>`;
   h.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='backup')navGo('me','t-mark');else navGo(k)});
   h.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{setBlocked(b.dataset.unblock,false);renderMeHub();try{draw()}catch(e){}});
+  const pd=h.querySelector('#pf-del');if(pd)pd.onclick=()=>{const code=(h.querySelector('#pf-code').value||'').trim().toUpperCase().replace(/^([A-Z]+)_?0*(\d+)$/,(m,a,b)=>a+'_'+b.padStart(2,'0'));const date=h.querySelector('#pf-date').value;
+    if(!city||!code||!date){toast('Pick the date and type the invader code');return}
+    let L=[];try{L=JSON.parse(localStorage.getItem('hp_days')||'[]')}catch(e){}
+    const rec=L.find(r=>r.c===city.code&&r.d===date&&(r.ids||[]).includes(code));
+    if(!rec){toast(code+' is not logged on '+date+' in '+city.code);return}
+    dayLogAdd(city.code,code,false,date);toast(code+' removed from '+date);renderMeHub();renderRecent()};
   const pa=h.querySelector('#pf-add');if(pa)pa.onclick=()=>{const code=(h.querySelector('#pf-code').value||'').trim().toUpperCase().replace(/^([A-Z]+)_?0*(\d+)$/,(m,a,b)=>a+'_'+b.padStart(2,'0'));const date=h.querySelector('#pf-date').value;
     if(!city||!code||!date){toast('Pick the date and type the invader code');return}
     const inv=DATA.cities.find(c=>c.code===city.code);if(!inv||!inv.inv.some(i=>i[0]===code)){toast(code+' is not in '+city.code);return}
