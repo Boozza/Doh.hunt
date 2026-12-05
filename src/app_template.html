@@ -816,12 +816,42 @@ async function pickPhoto(id,after){
   if(!ASSETS){toast('Photo upload is not available here.');return}
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
   inp.onchange=async()=>{const f=inp.files[0];if(!f)return;toast('Uploading '+id+'…');
-    try{const blob=await shrink(f,1600);const r=await ASSETS.upload(blob);const hit=INVBY.get(id);
+    try{const blob=await cropPhoto(f);if(!blob){toast('Cancelled');return};const r=await ASSETS.upload(blob);const hit=INVBY.get(id);
       const doc={id:r.id,url:r.url,code:id,city:hit?hit[0].code:'',date:new Date().toISOString().slice(0,10)};PHOTOS[id]=doc;
       if(db&&canWrite)await db.doc('photos/'+id).set(doc);toast('Photo saved for '+id);renderGallery();after&&after()}
     catch(e){toast('Upload failed: '+((e&&e.code)||'try again'))}};
   inp.click();
 }
+// square crop for your photo: drag to move, slider to zoom, starts centred on the invader's middle; output 1080×1080 JPEG
+function cropPhoto(file){return new Promise(res=>{
+  const img=new Image();img.onerror=()=>res(null);
+  img.onload=()=>{
+    const S=Math.min(window.innerWidth-32,420),F=1080/S;
+    const wrap=document.createElement('div');wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','Crop photo');
+    wrap.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
+    const cv=document.createElement('canvas');cv.width=S;cv.height=S;cv.style.cssText='border-radius:8px;touch-action:none;background:#000;max-width:100%';
+    const zoom=document.createElement('input');zoom.type='range';zoom.min='1';zoom.max='4';zoom.step='0.01';zoom.value='1';zoom.style.width=S+'px';zoom.setAttribute('aria-label','Zoom');
+    const bar=document.createElement('div');bar.style.cssText='display:flex;gap:10px';
+    const no=document.createElement('button');no.className='btn';no.textContent='Cancel';
+    const ok=document.createElement('button');ok.className='btn g';ok.textContent='Save crop';
+    bar.append(no,ok);wrap.append(cv,zoom,bar);document.body.append(wrap);
+    const base=Math.max(S/img.width,S/img.height);let z=1,ox=0,oy=0;
+    const clamp=()=>{const k=base*z,w=img.width*k,h=img.height*k;ox=Math.min(0,Math.max(S-w,ox));oy=Math.min(0,Math.max(S-h,oy))};
+    const draw=()=>{clamp();const k=base*z;const c=cv.getContext('2d');c.clearRect(0,0,S,S);c.drawImage(img,ox,oy,img.width*k,img.height*k)};
+    ox=(S-img.width*base)/2;oy=(S-img.height*base)/2;draw();
+    let drag=null;
+    cv.onpointerdown=e=>{drag={x:e.clientX-ox,y:e.clientY-oy};cv.setPointerCapture(e.pointerId)};
+    cv.onpointermove=e=>{if(!drag)return;ox=e.clientX-drag.x;oy=e.clientY-drag.y;draw()};
+    cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+    zoom.oninput=()=>{const prev=base*z;z=+zoom.value;const k=base*z;const cx=(S/2-ox)/prev,cy=(S/2-oy)/prev;ox=S/2-cx*k;oy=S/2-cy*k;draw()};
+    const close=v=>{wrap.remove();URL.revokeObjectURL(img.src);res(v)};
+    no.onclick=()=>close(null);
+    ok.onclick=()=>{const out=document.createElement('canvas');out.width=1080;out.height=1080;const k=base*z*F;
+      out.getContext('2d').drawImage(img,ox*F,oy*F,img.width*k,img.height*k);
+      out.toBlob(b=>close(b||null),'image/jpeg',0.9)};
+  };
+  img.src=URL.createObjectURL(file);
+})}
 function shrink(file,max){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(),'image/jpeg',0.86);URL.revokeObjectURL(img.src)};img.onerror=rej;img.src=URL.createObjectURL(file)})}
 function renderGallery(){
   const list=Object.values(PHOTOS).sort((a,b)=>(b.date||'').localeCompare(a.date||''));const g=$('gallery');
