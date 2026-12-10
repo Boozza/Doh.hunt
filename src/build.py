@@ -20,7 +20,7 @@ for f in glob.glob('seed/*.json'):
     j=json.load(open(f)); seed[j['city']]=j['ids']
 seed['SPACE']=['SPACE_02']
 st=json.load(open('../site/data/status.json'));nw=json.load(open('../site/data/news.json'))
-ad=open('adapter.js').read().replace('__SEED__',json.dumps(seed)).replace('__CHANGES__',json.dumps(st['changes'])).replace('__ITEMS__',json.dumps(nw['items']))
+ad=open('mapstyle.js').read()+'\n'+open('adapter.js').read().replace('__SEED__',json.dumps(seed)).replace('__CHANGES__',json.dumps(st['changes'])).replace('__ITEMS__',json.dumps(nw['items']))
 s=t.replace('__FLAVOR__','Netlify').replace("loadCity(sel.value);\ninitDb().then(initField);",ad+"\nloadCity(sel.value);\ninitDb().then(initField);")
 s=s.replace("</style>",""".leaflet-container{background:#141c3e;font-family:var(--f-body)}
 .rnum{background:#0a0d1c;color:#fff;border:1px solid #ff5aa8;font-family:var(--f-mono);font-weight:600;padding:0 4px;box-shadow:none}
@@ -65,6 +65,9 @@ head='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="v
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADNElEQVR4Xu3dL4tVQQDG4bOiRVnsYjFaTIKfQXCtIjaLTbCIH0EsC9sstmWxuoKfQTBZjDa7iMkiWJ2Bebkzw1z2eap313PX5Tf/zrkeXD28uUHJJT8Wavxy4JeDnHKgHOSUA+UgpxwoBznlQDnIKQfKQe5y+5f8/vKr/cUs69rdw8ZrM6xgWCGnHCgHOeVAOcgpB8pBTjlQDnLKgXKQUw6Ug5xyoBzklAPlIKccKAc55UA5yAWPJqzjyeMr/1/M6dmfRa5w8ctrZ1jBsEJOOVAOcsqBcpDby6VscdVaXEBu28Al7vy/cTLDCoYVcsqBcpBTDpSDnHJQddD+f7yt82mCP0/e7t0/6fXnzxa5Zp8mSAeGFUxIySkHykFOOVAOckvvc0T7GQ/uPyq+/Y+f3uc/liavX3wovu7V8cOmr/9n/v6HfQ46MOfAnIOccqAc5JSDqiWWstGS9YIYt8S1lKUDwwompOSUA+UgpxwoB7nZH8EQbWlEZ+J3zl+2v/2vR2/aX7xtA7959U6Dk8IFjtv8KDKsYFghpxwoBznlQDnIzV7KRqLbuPfUuJvjd2dYwbBCTjlQDnLKgXKQUw6qRj2aEB3Nz39APj37jt5OJLotoSZ6Ox5NoAPDCiak5JQD5SCnHCgHuVH7HN/O7xUv5sb3p/lF7iTaA4iM2/yo+XHrXfGPbh99br9y+xx0YM6BOQc55UA5yCkHVbMfTSguxtL1bfGYe53nGIp3IKSPINRWrTMpB+Yc5JQD5SCnHCgHOeWgavaRfSTd/2iXnuOPO53vsp/hyJ7ZDCuYkJJTDpSDnHIwfSlbU7srfXfj1r2pLqvTomjJWuPuczowrGBCSk45UA5yyoFykBt1ZB8Zt/mxv7psaRTZ56ADcw7MOcgpB8pBTjlQDnKzP4KhqLamr+1/FF8fbZakuwi7f/PovSzCsIJhhZxyoBzklAPlILf0kX264NxH85e4juzpwJwDcw5yyoFykFMOlIPcEvsczGSfgw7MOTDnIKccKAc55UA5yCkHykFOOVAOcsqBcpBTDqqCI3suGuXAnIOccqAc5JQD5SCnHCgHOeVAOcgpB8pBTjmo+gvDYpiVhmyg7gAAAABJRU5ErkJggg=="><link rel="icon" type="image/png" sizes="32x32" href="/favicon.png"><meta name="apple-mobile-web-app-title" content="D'oh! Hunt">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous"></script>
 <style>html{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}</style>
 </head><body>'''
 html=head+s.replace('__DATA__',d)+'</body></html>'

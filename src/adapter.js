@@ -23,10 +23,19 @@ $('map').style.display='none';
 const lmapEl=document.createElement('div');lmapEl.id='lmap';lmapEl.style.cssText='position:absolute;inset:0';$('screen').prepend(lmapEl);
 const LM=L.map(lmapEl,{zoomControl:false,preferCanvas:true}).setView([51.5,-0.12],13);
 const OSMA='© OpenStreetMap contributors';
-const BASES={osm:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Streets','abc'],hot:['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',OSMA+', tiles HOT/OSM France','Humanitarian','abc'],dark:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Dark','abc']};
-let BASE='osm';try{BASE=localStorage.getItem('hp_base')||'osm'}catch(e){};if(!BASES[BASE])BASE='osm';
-let BL=null;function setBase(k){if(BL)LM.removeLayer(BL);BASE=k;const b=BASES[k];BL=L.tileLayer(b[0],{maxZoom:19,subdomains:b[3],attribution:b[1],className:k==='dark'?'tiles-dark':''}).addTo(LM);BL.bringToBack();try{localStorage.setItem('hp_base',k)}catch(e){};lmapEl.classList.toggle('darkbase',k==='dark')}
-setBase(BASE);
+const BASES={osm:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Streets','abc',OFM+'/styles/liberty'],pos:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Light','abc',OFM+'/styles/positron'],dark:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Arcade night','abc',arcadeStyle]};
+let BASE='osm';try{BASE=localStorage.getItem('hp_base')||'osm'}catch(e){};if(BASE==='hot')BASE='pos';if(!BASES[BASE])BASE='osm';
+// v11.3: vector map when the phone can draw it; picture tiles otherwise, or if the vector map can't load
+let BL=null,GLFAIL=false;
+function rasterBase(k){const b=BASES[k];return L.tileLayer(b[0],{maxZoom:19,subdomains:b[3],attribution:b[1],className:k==='dark'?'tiles-dark':''})}
+function setBase(k){if(BL)LM.removeLayer(BL);BL=null;BASE=k;const b=BASES[k];
+  if(b[4]&&HASGL&&!GLFAIL&&navigator.onLine!==false){try{const lay=L.maplibreGL({style:typeof b[4]==='function'?b[4]():b[4],maxZoom:19,attributionControl:{customAttribution:OFMA}});BL=lay.addTo(LM);
+    const gm=lay.getMaplibreMap&&lay.getMaplibreMap();let ok=false;
+    if(gm){gm.once('load',()=>{ok=true});gm.on('webglcontextlost',()=>{if(BL===lay){GLFAIL=true;setBase(BASE)}})}
+    setTimeout(()=>{if(!ok&&BL===lay){GLFAIL=true;setBase(BASE);toast('Vector map did not load, using the simple map')}},20000)}catch(e){BL=null;GLFAIL=true;try{console.warn("vector map off:",e)}catch(_){}}}
+  if(!BL)BL=rasterBase(k).addTo(LM);
+  if(BL.bringToBack)BL.bringToBack();try{localStorage.setItem('hp_base',k)}catch(e){};lmapEl.classList.toggle('darkbase',k==='dark')}
+LM.setMaxZoom(19);setBase(BASE);
 const LR=L.canvas({padding:.3,tolerance:10});let LInv=L.layerGroup().addTo(LM),LRoute=L.layerGroup().addTo(LM),LStart=L.layerGroup().addTo(LM),LMe=L.layerGroup().addTo(LM);
 let lastView='';
 function kToZoom(k,lat){return Math.max(2,Math.min(19,Math.log2(k*360*Math.cos(lat*Math.PI/180)/256)))}
@@ -37,7 +46,9 @@ function draw(){
   LInv.clearLayers();LRoute.clearLayers();LStart.clearLayers();
   const order=route?new Map(route.stops.map((s,j)=>[s[0],j+1])):null;
   const LBLC=[];
-  for(const i of city.inv){const st=i[4],fl=flashed.has(i[0]);
+  try{renderOv()}catch(e){}
+  let OVLO=false;try{OVLO=LM.getZoom()<curThr()&&!worldOn}catch(e){}
+  for(const i of (OVLO?[]:city.inv)){const st=i[4],fl=flashed.has(i[0]);
     if(!visible(i))continue;
     const dead=st==='destroyed'||st==='hidden';
     const zf=Math.max(.8,Math.min(1.4,(LM.getZoom()-12)/4+.8)),cs=alienCell(i[3])*zf*(fl||dead?.7:1);
@@ -205,7 +216,7 @@ const _rr=renderResult;renderResult=function(loop,el){_rr(loop,el);const host=el
 // ================= v22 STANDALONE EXTRAS =================
 var themeMap=null;
 // basemap switch
-{const b=document.createElement('button');b.id='basebtn';b.title='Map style';b.setAttribute('aria-label','Map style');const lab=()=>b.textContent=BASE==='dark'?'🌙':BASE==='hot'?'H':'🗺';lab();gpsBtn.after(b);
+{const b=document.createElement('button');b.id='basebtn';b.title='Map style';b.setAttribute('aria-label','Map style');const lab=()=>b.textContent=BASE==='dark'?'👾':BASE==='pos'?'☀️':'🗺';lab();gpsBtn.after(b);
  b.onclick=()=>{const ks=Object.keys(BASES);setBase(ks[(ks.indexOf(BASE)+1)%ks.length]);lab();try{localStorage.setItem('hp_base_manual','1')}catch(e){};toast('Map: '+BASES[BASE][2])};
  function themeMapF(e){let man=false;try{man=localStorage.getItem('hp_base_manual')==='1'}catch(x){}if(man)return;const k=(e==='light'||e==='field')?'osm':'dark';if(BASES[k]&&k!==BASE){setBase(k);lab()}}
  themeMap=themeMapF}
@@ -492,6 +503,31 @@ openWorld=function(){if(worldOn){hideWorldGrid();closeWorld(true);return}worldOn
 function closeWorld(back){if(!worldOn)return;worldOn=false;$('wbtn').setAttribute('aria-pressed','false');LM.removeLayer(WLay);worldLayers(false);if(wFloat){wFloat.remove();wFloat=null}if(back&&wPrev)LM.setView(wPrev[0],wPrev[1])}
 LM.on('zoomend',()=>{if(worldOn)renderWorldMap()});
 const _goCity=goCity;goCity=function(code){const same=city&&city.code===code;closeWorld(false);_goCity(code);if(same)try{fitCity()}catch(e){}};
+
+/* v11.3 · zoomed-out overview: every city as a round badge with the pieces still to flash */
+const OVZ=9,LOv=L.layerGroup().addTo(LM);let ovLo='';
+// other cities keep their badge at every zoom, so zooming into one never leaves an empty map; a tap switches to it
+// big areas (Lapland, Côte d'Azur) fit below OVZ, so the selected city keeps its pieces down to one step under its own fit zoom
+function curThr(){try{const [lo0,la0,lo1,la1]=city.bbox;return Math.min(OVZ,LM.getBoundsZoom([[la0,lo0],[la1,lo1]])-1)}catch(e){return OVZ}}
+// a round badge with the count inside, a little bigger for bigger counts
+function ovIcon(n,cls,label){const k=typeof n==='number'?n:1,d=Math.round(Math.min(40,24+5*Math.log10(Math.max(1,k))));
+  return L.divIcon({className:'',iconSize:[0,0],html:`<div class="ovc ${cls}" style="--d:${d}px${String(n).length>=4?';font-size:10.5px':''}"><b>${n}</b>${label?`<i>${escapeHtml(label)}</i>`:''}</div>`})}
+function renderOv(){LOv.clearLayers();if(worldOn)return;
+  const z=LM.getZoom(),curIn=city&&z<curThr(),cur=curIn?city.code:null;
+  const W=worldStats().filter(w=>isFinite(w.lat)&&isFinite(w.lon)&&(curIn||!city||w.c.code!==city.code));
+  const pts=W.map(w=>({w,p:LM.latLngToLayerPoint([w.lat,w.lon])})).sort((a,b)=>((b.w.c.code===cur)-(a.w.c.code===cur))||(b.w.left-a.w.left));const used=new Set(),R=44;
+  pts.forEach((a,ai)=>{if(used.has(ai))return;used.add(ai);const grp=[a];
+    pts.forEach((b,bi)=>{if(!used.has(bi)&&a.p.distanceTo(b.p)<R){used.add(bi);grp.push(b)}});
+    if(grp.length===1){const w=a.w,done=w.alive>0&&w.left===0,dead=w.alive===0;
+      const cls=(w.c.code===cur?'cur ':'')+(done?'done':dead?'dead':w.fl?'mine':'');
+      const m=L.marker([w.lat,w.lon],{icon:ovIcon(done?'✓':w.left,cls,z>=5?cityLabel(w.c):''),keyboard:true,title:cityLabel(w.c)+': '+(done?'cleared':w.left+' to flash')});
+      m.on('click',()=>goCity(w.c.code));LOv.addLayer(m)}
+    else{const left=grp.reduce((t,g)=>t+g.w.left,0),hasCur=grp.some(g=>g.w.c.code===cur),allDone=grp.every(g=>g.w.alive>0&&g.w.left===0);
+      const lat=grp.reduce((t,g)=>t+g.w.lat,0)/grp.length,lon=grp.reduce((t,g)=>t+g.w.lon,0)/grp.length;
+      const m=L.marker([lat,lon],{icon:ovIcon(allDone?'✓':left,'grp'+(hasCur?' cur':'')+(allDone?' done':''),grp.length+' cities'),title:grp.map(g=>cityLabel(g.w.c)).join(', ')});
+      m.on('click',()=>{LM.fitBounds(L.latLngBounds(grp.map(g=>[g.w.lat,g.w.lon])).pad(.4),{maxZoom:Math.min(OVZ-1,Math.max(z+2,5))})});LOv.addLayer(m)}})}
+LM.on('zoomend',()=>{const z=LM.getZoom(),k=(z<OVZ)+'|'+(z<curThr());if(k!==ovLo){ovLo=k;draw()}else renderOv()});
+{const _wl=worldLayers;worldLayers=function(on){_wl(on);try{on?LM.removeLayer(LOv):(LM.addLayer(LOv),renderOv())}catch(e){}}}
 
 /* v43.2 · popups never open under the top bar or the sheet */
 LM.on('popupopen',e=>{try{const cs=getComputedStyle(document.documentElement);const hb=parseFloat(cs.getPropertyValue('--hb'))||60,sh=document.documentElement.classList.contains('mf')?(parseFloat(cs.getPropertyValue('--sheet-h'))||0):0;
