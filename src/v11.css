@@ -8,7 +8,7 @@
 .h-top .cmb{position:relative;color:var(--pink);padding-bottom:4px;animation:v11blink .6s steps(2) infinite}
 .h-top .cmb i{position:absolute;left:0;bottom:0;height:3px;background:var(--pink);transition:width 1s linear}
 @keyframes v11blink{50%{color:var(--yellow)}}
-.slv{position:absolute;top:56px;left:10px;right:60px;z-index:502;background:color-mix(in srgb,var(--panel) 92%,transparent);border:2px solid var(--cyan);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.slv{position:absolute;top:56px;max-height:45vh;overflow:auto;left:10px;right:60px;z-index:502;background:color-mix(in srgb,var(--panel) 92%,transparent);border:2px solid var(--cyan);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .slvh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.slvh>b{font-family:var(--f-display);font-size:10px;color:var(--cyan)}
 .slvh>span{flex:1;min-width:120px}.slvh .btn{padding:2px 8px;min-height:0}
 .slv details summary,.slvp summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:4px}
@@ -45,3 +45,8 @@
 .wnt{flex:1;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.wnt b{font-size:15px;color:var(--text,inherit)}.wnt b small{font-weight:400;color:var(--muted)}
 .wnp{color:var(--cyan)!important}
 .wnv{text-align:right;display:flex;flex-direction:column}.wnv b{font-family:var(--f-display);font-size:14px;color:var(--yellow)}.wnv small{font-size:10px;color:var(--muted)}
+
+/* v11.1: keep the since-your-last-visit banner below the floating top bar */
+html.mf .slv{position:fixed;z-index:946;top:calc(var(--hb,60px) + 60px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:560px;max-height:calc(var(--vh,100vh) - var(--sheet-h,200px) - var(--hb,60px) - 90px)}
+@media(min-width:900px){html.mf .slv{right:404px}}
+html.mf.nav-cities .slv,html.mf:has(#navbar:not([hidden])) .slv,#screen:has(#world:not([hidden])) .slv{display:none!important}

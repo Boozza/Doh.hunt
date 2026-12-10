@@ -79,6 +79,13 @@ function slvData(c){if(!c)return null;const code=c.code;const vis=lastVisit(code
   const last=c.inv.filter(i=>i[4]==='damaged'&&!flashed.has(i[0])).map(i=>i[0]);
   return {code,ref,vis,look,nw,back:ch.back.filter(id=>!flashed.has(id)),gone:ch.gone,dmg:ch.dmg,last}}
 const SLVBOX=document.createElement('div');SLVBOX.className='slv';SLVBOX.hidden=true;$('screen').appendChild(SLVBOX);
+function slvPlace(){if(SLVBOX.hidden)return;try{const mf=document.documentElement.classList.contains('mf');
+  const vis=el=>el&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden';let b=0;
+  if(mf){[document.querySelector('header .citysel'),$('filters'),$('mf-filt'),$('srchbox')].forEach(el=>{if(vis(el))b=Math.max(b,el.getBoundingClientRect().bottom)});if(b)SLVBOX.style.top=Math.round(b+8)+'px'}
+  else{const s=$('screen').getBoundingClientRect(),f=$('filters');b=vis(f)?f.getBoundingClientRect().bottom-s.top:0;SLVBOX.style.top=Math.round(Math.max(b,0)+8)+'px'}}catch(e){}}
+addEventListener('resize',()=>setTimeout(slvPlace,60));addEventListener('orientationchange',()=>setTimeout(slvPlace,300));
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#mf-filt,#srchbtn,.citysel'))setTimeout(slvPlace,60)},true);
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>slvPlace());['filters'].forEach(id=>{const el=$(id);if(el)ro.observe(el)});const hc=document.querySelector('header .citysel');if(hc)ro.observe(hc)}
 const SLVPLAN=document.createElement('div');SLVPLAN.className='slvplan';{const pp=$('p-plan');if(pp)pp.prepend(SLVPLAN)}
 const fmtD=d=>{if(!d)return '';const p=d.split('-');return (+p[2])+' '+V44mon(+p[1])+' '+p[0]};function V44mon(m){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]||''}
 const chips=(ids,cls)=>ids.slice(0,12).map(id=>`<button class="slvchip ${cls}" data-id="${id}">${id}</button>`).join('')+(ids.length>12?`<span class="note">+${ids.length-12}</span>`:'');
@@ -92,7 +99,7 @@ function slvRender(){const d=slvData(city);if(!d){SLVBOX.hidden=true;SLVPLAN.inn
   SLVBOX.innerHTML=`<div class="slvh"><b>${escapeHtml(head)}</b><span>${parts.join(' · ')}</span><button class="btn" data-x aria-label="Dismiss">✕</button></div><details><summary>Show pieces</summary>${body}</details>`;
   SLVPLAN.innerHTML=(parts.length&&head||d.last.length)?`<details class="fold slvp"${parts.length?' open':''}><summary>${parts.length&&head?escapeHtml(head)+': '+parts.join(' · '):'Last chance pieces'}${d.last.length?` · <b class="o">${d.last.length} damaged</b> not flashed`:''}</summary>${parts.length?body:''}${lastRow}<label class="check"><input type="checkbox" id="lc-first"${LASTCH?' checked':''}> Last chance first: damaged pieces go to the top of the plan</label></details>`:'';
   const bind=root=>root.querySelectorAll('.slvchip').forEach(b=>b.onclick=()=>{const h=INVBY.get(b.dataset.id);if(h)try{goInv({c:h[0],i:h[1]})}catch(e){}});
-  bind(SLVBOX);bind(SLVPLAN);
+  bind(SLVBOX);bind(SLVPLAN);slvPlace();requestAnimationFrame(slvPlace);
   const x=SLVBOX.querySelector('[data-x]');if(x)x.onclick=()=>{dis[d.code]=sig;LS.set('hp_slv_dis',dis);SLVBOX.hidden=true};
   const lc=$('lc-first');if(lc)lc.onchange=()=>{LASTCH=lc.checked;LS.set('hp_lastchance',LASTCH);route=null;$('result').hidden=true;toast(LASTCH?'Damaged pieces now go first in the plan':'Damaged pieces planned like the rest')}}
 {const _lc=loadCity;loadCity=function(code){const r=_lc.apply(this,arguments);try{const c=city;if(c){const t=TDAY();const nums=c.inv.map(i=>i[0]);let seen=CSEEN[c.code];
