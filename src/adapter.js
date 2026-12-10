@@ -504,17 +504,17 @@ function closeWorld(back){if(!worldOn)return;worldOn=false;$('wbtn').setAttribut
 LM.on('zoomend',()=>{if(worldOn)renderWorldMap()});
 const _goCity=goCity;goCity=function(code){const same=city&&city.code===code;closeWorld(false);_goCity(code);if(same)try{fitCity()}catch(e){}};
 
-/* v11.3 · zoomed-out overview: every city as a small pixel invader with the pieces still to flash */
+/* v11.3 · zoomed-out overview: every city as a round badge with the pieces still to flash */
 const OVZ=9,LOv=L.layerGroup().addTo(LM);let ovLo='';
 // big areas (Lapland, Côte d'Azur) fit below OVZ, so the selected city keeps its pieces down to one step under its own fit zoom
 function curThr(){try{const [lo0,la0,lo1,la1]=city.bbox;return Math.min(OVZ,LM.getBoundsZoom([[la0,lo0],[la1,lo1]])-1)}catch(e){return OVZ}}
-const OVPX=['...#.#...','..#####..','.###.###.','#########','#.#.#.#.#','#.......#'];
-const ovSvg=(()=>{let r='';OVPX.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='#')r+='M'+x+' '+y+'h1v1h-1z'});return '<svg viewBox="0 0 9 6" width="27" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="'+r+'"/></svg>'})();
-function ovIcon(n,cls,label){return L.divIcon({className:'',iconSize:[0,0],html:`<div class="ovc ${cls}">${ovSvg}<b>${n}</b>${label?`<i>${escapeHtml(label)}</i>`:''}</div>`})}
+// a round badge with the count inside, a little bigger for bigger counts
+function ovIcon(n,cls,label){const k=typeof n==='number'?n:1,d=Math.round(Math.min(40,24+5*Math.log10(Math.max(1,k))));
+  return L.divIcon({className:'',iconSize:[0,0],html:`<div class="ovc ${cls}" style="--d:${d}px${String(n).length>=4?';font-size:10.5px':''}"><b>${n}</b>${label?`<i>${escapeHtml(label)}</i>`:''}</div>`})}
 function renderOv(){LOv.clearLayers();if(worldOn||LM.getZoom()>=OVZ)return;
   const z=LM.getZoom(),curIn=city&&z<curThr(),cur=curIn?city.code:null;
   const W=worldStats().filter(w=>isFinite(w.lat)&&isFinite(w.lon)&&(curIn||!city||w.c.code!==city.code));
-  const pts=W.map(w=>({w,p:LM.latLngToLayerPoint([w.lat,w.lon])})).sort((a,b)=>((b.w.c.code===cur)-(a.w.c.code===cur))||(b.w.left-a.w.left));const used=new Set(),R=z<=3?34:42;
+  const pts=W.map(w=>({w,p:LM.latLngToLayerPoint([w.lat,w.lon])})).sort((a,b)=>((b.w.c.code===cur)-(a.w.c.code===cur))||(b.w.left-a.w.left));const used=new Set(),R=44;
   pts.forEach((a,ai)=>{if(used.has(ai))return;used.add(ai);const grp=[a];
     pts.forEach((b,bi)=>{if(!used.has(bi)&&a.p.distanceTo(b.p)<R){used.add(bi);grp.push(b)}});
     if(grp.length===1){const w=a.w,done=w.alive>0&&w.left===0,dead=w.alive===0;

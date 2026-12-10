@@ -62,12 +62,12 @@ html.v11open,html.v11open body{overflow:hidden}
 .slvchip.f{color:var(--muted);opacity:.75}.slvchip.f::after{content:" ✓";color:var(--green)}
 .slvrow>span{min-width:96px}
 /* v11.3 · zoomed-out city invaders */
-.ovc{position:relative;display:grid;justify-items:center;transform:translate(-50%,-60%);cursor:pointer;color:#c9d0ff;filter:drop-shadow(1px 1px 0 #0a0d1c) drop-shadow(-1px -1px 0 #0a0d1c) drop-shadow(2px 2px 0 rgba(0,0,0,.45))}
-.ovc svg{display:block}
-.ovc b{position:absolute;left:calc(50% + 8px);top:-9px;min-width:18px;height:16px;padding:0 3px;box-sizing:border-box;background:#ff5aa8;color:#0a0d1c;border:2px solid #0a0d1c;font:700 10px/12px var(--f-mono,monospace);text-align:center}
-.ovc i{margin-top:2px;font:600 10px/1.1 system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap}
-.ovc.mine{color:var(--cyan,#45e6ff)}
-.ovc.cur{color:var(--yellow,#ffd90f)}.ovc.cur svg{transform:scale(1.25)}
-.ovc.done{color:var(--green,#45f08a);opacity:.55}.ovc.done b{background:var(--green,#45f08a)}
-.ovc.dead{opacity:.35}.ovc.dead b{background:#7d8199}
-.ovc.grp b{background:#ffd90f}
+.ovc{position:relative;width:var(--d,26px);height:var(--d,26px);transform:translate(-50%,-50%);cursor:pointer;font-size:12px;--bg:#ff5aa8;--fg:#0a0d1c}
+.ovc b{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border-radius:50%;background:var(--bg);color:var(--fg);border:2px solid #0a0d1c;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.5);font-weight:800;font-size:inherit;line-height:1;font-family:system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.ovc i{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);font:600 10px/1.1 system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000,0 0 1px #000;white-space:nowrap;pointer-events:none}
+.ovc.mine{--bg:var(--cyan,#45e6ff)}
+.ovc.cur{--bg:var(--yellow,#ffd90f)}.ovc.cur b{box-shadow:0 0 0 3px #fff,0 0 0 5px #0a0d1c,0 2px 8px rgba(0,0,0,.55)}
+.ovc.grp{--bg:#2a2f5c;--fg:#fff}.ovc.grp b{border-style:double;border-width:4px;border-color:#fff;box-shadow:0 0 0 1px #0a0d1c,0 2px 6px rgba(0,0,0,.5)}
+.ovc.grp.cur{--bg:var(--yellow,#ffd90f);--fg:#0a0d1c}
+.ovc.done{--bg:var(--green,#45f08a);opacity:.6}.ovc.done b{font-size:14px}
+.ovc.dead{--bg:#9aa0b8;opacity:.45}
