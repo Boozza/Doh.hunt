@@ -90,10 +90,13 @@ const SLVPLAN=document.createElement('div');SLVPLAN.className='slvplan';{const p
 const fmtD=d=>{if(!d)return '';const p=d.split('-');return (+p[2])+' '+V44mon(+p[1])+' '+p[0]};function V44mon(m){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]||''}
 const chips=(ids,cls)=>ids.slice(0,12).map(id=>`<button class="slvchip ${cls}" data-id="${id}">${id}</button>`).join('')+(ids.length>12?`<span class="note">+${ids.length-12}</span>`:'');
 function slvRender(){const d=slvData(city);if(!d){SLVBOX.hidden=true;SLVPLAN.innerHTML='';return}
-  const parts=[d.nw.length?`<b class="g">+${d.nw.length}</b> new`:'',d.back.length?`<b class="g">↑${d.back.length}</b> back up`:'',d.gone.length?`<b class="r">✕${d.gone.length}</b> destroyed`:'',d.dmg.length?`<b class="o">!${d.dmg.length}</b> damaged`:''].filter(Boolean);
+  // split lost and damaged pieces by whether you had flashed them; the missed ones lead
+  const split=ids=>({miss:ids.filter(id=>!flashed.has(id)),got:ids.filter(id=>flashed.has(id))});const G=split(d.gone),M=split(d.dmg);
+  const note=(x,missW,gotW)=>x.miss.length&&x.got.length?` (${x.miss.length} ${missW}, ${x.got.length} flashed)`:x.miss.length?` (${missW})`:` (flashed ✓)`;
+  const parts=[d.nw.length?`<b class="g">+${d.nw.length}</b> new`:'',d.back.length?`<b class="g">↑${d.back.length}</b> back up`:'',d.gone.length?`<b class="r">✕${d.gone.length}</b> destroyed${note(G,'missed','')}`:'',d.dmg.length?`<b class="o">!${d.dmg.length}</b> damaged${note(M,'not flashed','')}`:''].filter(Boolean);
   const sig=d.code+'|'+d.ref+'|'+parts.join();const dis=LS.get('hp_slv_dis',{})||{};
   const head=d.ref?`Since your ${d.vis&&d.vis>=d.look?'last visit':'last look'} (${fmtD(d.ref)})`:'';
-  const body=`${d.nw.length?`<div class="slvrow"><span>New</span>${chips(d.nw,'g')}</div>`:''}${d.back.length?`<div class="slvrow"><span>Back up</span>${chips(d.back,'g')}</div>`:''}${d.gone.length?`<div class="slvrow"><span>Destroyed</span>${chips(d.gone,'r')}</div>`:''}${d.dmg.length?`<div class="slvrow"><span>Damaged</span>${chips(d.dmg,'o')}</div>`:''}`;
+  const body=`${d.nw.length?`<div class="slvrow"><span>New</span>${chips(d.nw,'g')}</div>`:''}${d.back.length?`<div class="slvrow"><span>Back up</span>${chips(d.back,'g')}</div>`:''}${G.miss.length?`<div class="slvrow"><span>Destroyed, missed</span>${chips(G.miss,'r')}</div>`:''}${M.miss.length?`<div class="slvrow"><span>Damaged, not flashed</span>${chips(M.miss,'o')}</div>`:''}${G.got.length?`<div class="slvrow"><span>Destroyed, flashed ✓</span>${chips(G.got,'f')}</div>`:''}${M.got.length?`<div class="slvrow"><span>Damaged, flashed ✓</span>${chips(M.got,'f')}</div>`:''}`;
   const lastRow=d.last.length?`<div class="slvrow"><span>Last chance</span>${chips(d.last,'o')}</div>`:'';
   SLVBOX.hidden=!(parts.length&&head)||dis[d.code]===sig;
   SLVBOX.innerHTML=`<div class="slvh"><b>${escapeHtml(head)}</b><span>${parts.join(' · ')}</span><button class="btn" data-x aria-label="Dismiss">✕</button></div><details><summary>Show pieces</summary>${body}</details>`;
