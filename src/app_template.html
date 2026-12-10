@@ -1275,7 +1275,7 @@ function plan(o={}){
           if(j<r.length-1)delta=cost(r[j].p,c.p)+cost(c.p,r[j+1].p)-cost(r[j].p,r[j+1].p);else delta=cost(r[j].p,c.p);
           const used=tot+delta+(timeMode?n*stopMin:0); if(used>budget)continue;
           const marg=timeMode?delta+stopMin:delta+0.02;
-          const score=c.i[3]/Math.max(marg,0.01);
+          const score=c.i[3]*(typeof planBoost==='function'?planBoost(c.i):1)/Math.max(marg,0.01);
           if(!best||score>best.score)best={score,ci,j,delta}}}
       if(best){const c=C.splice(best.ci,1)[0];r.splice(best.j+1,0,c);tot+=best.delta;improved=true}}
   }

@@ -217,7 +217,7 @@ function renderCities(){const W=worldStats().concat([spaceStat()]);const all=DAT
   L.sort((a,b)=>(CS!=='country'&&CS!=='az'?(FAV.has(b.c.code)-FAV.has(a.c.code)):0)||(SORTS[CS]||SORTS.mine)(a,b));
   const card=w=>{const c=w.c,h=HIST&&HIST.cities[c.code],bg=ownPhoto(c.code),hu=hue(c.code);
     if(w.space)return `<div class="ccard space" data-c="SPACE" role="group" aria-label="Space">
-      <div class="cc-top"><span class="cc-code">Space</span><button class="cc-star${FAV.has('SPACE')?' on':''}" data-fav="SPACE" aria-label="Favourite" aria-pressed="${FAV.has('SPACE')}">${FAV.has('SPACE')?'★':'☆'}</button></div>
+      <div class="cc-top"><span class="cc-code">In orbit</span><button class="cc-star${FAV.has('SPACE')?' on':''}" data-fav="SPACE" aria-label="Favourite" aria-pressed="${FAV.has('SPACE')}">${FAV.has('SPACE')?'★':'☆'}</button></div>
       <div class="cc-name">Space <small>(ISS)</small></div>${w.left?`<button class="cc-mark" id="cc-space">✓ Mark SPACE_02 flashed</button>`:'<span class="cc-pill done">✓ complete</span>'}
       <div class="cc-stats"><span>📷 <b>${w.fl}</b> flashed</span><span>🎯 <b>${w.alive}</b> active</span>${w.mine?`<span>⭐ <b>${cityScore(w).toLocaleString()}</b> pts</span>`:''}</div>
       ${triBar(triOf(c),'cc-bar')}</div>`;
@@ -533,4 +533,5 @@ function renderMeHub(){const h=$('mehub');if(!h)return;
     dayLogAdd(city.code,code,true,date);toast(code+' added for '+date);renderMeHub();try{draw()}catch(e){}}}
 navMark('map');setTimeout(()=>{try{setSheet(MF.st||'peek')}catch(e){}},0);
 addEventListener('resize',()=>{try{setSheet(MF.st)}catch(e){}});
+window.V44={mergedVisits,cityName,CTRY,CNAME,ptsOf,cityScore,spaceStat};
 })();
