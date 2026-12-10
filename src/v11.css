@@ -17,11 +17,11 @@
 .slvchip.g,b.g{color:var(--green)}.slvchip.r,b.r{color:var(--red)}.slvchip.o,b.o{color:var(--orange)}
 .slvplan:empty{display:none}.slvplan{margin-bottom:10px}.slvp{border:2px solid var(--orange)!important}.slvp summary{color:inherit;font-size:13px}
 .slvp .check{margin-top:8px}
-.v11m{position:fixed;inset:0;z-index:2500;background:rgba(5,7,16,.78);display:flex;align-items:flex-end;justify-content:center}
+.v11m{position:fixed;inset:0;z-index:2500;background:rgba(5,7,16,.78);display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);overscroll-behavior:contain}
 .v11m[hidden]{display:none}
-.v11in{background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--yellow);width:min(720px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.v11in{background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--yellow);width:min(720px,100%);max-height:100%;min-height:0;display:flex;transition:transform .2s;flex-direction:column;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(min-width:760px){.v11m{align-items:center}.v11in{border-radius:14px}}
-.v11h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.v11h b{font-family:var(--f-display);font-size:13px;color:var(--yellow)}
+.v11h{flex:none;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.v11h b{font-family:var(--f-display);font-size:13px;color:var(--yellow)}
 .v11b{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
 .v11lbl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.v11lbl select{font-size:15px}
 .v11grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
@@ -50,3 +50,10 @@
 html.mf .slv{position:fixed;z-index:946;top:calc(var(--hb,60px) + 60px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:560px;max-height:calc(var(--vh,100vh) - var(--sheet-h,200px) - var(--hb,60px) - 90px)}
 @media(min-width:900px){html.mf .slv{right:404px}}
 html.mf.nav-cities .slv,html.mf:has(#navbar:not([hidden])) .slv,#screen:has(#world:not([hidden])) .slv{display:none!important}
+
+/* v11.1: sheets stay inside the iPhone safe area and can be closed */
+.v11b{min-height:0;overscroll-behavior:contain}
+.v11h #v11x{min-width:44px;min-height:40px;font-size:18px}
+.v11grab{flex:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0}
+@media(min-width:760px){.v11m{align-items:center;padding-bottom:12px}.v11grab{display:none}}
+html.v11open,html.v11open body{overflow:hidden}

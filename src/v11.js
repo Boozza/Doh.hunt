@@ -148,8 +148,23 @@ function playerStats(){const S={total:0,level:0,space:false,cleared:[],bestDay:0
   S.bestDay=Math.max(0,...Object.values(per),...Object.values(per2));
   return S}
 let BG=LS.get('hp_badges',null);
-function checkBadges(silent){const S=playerStats();const first=!BG;BG=BG||{};const fresh=[];
-  BADGES.forEach(b=>{if(!BG[b.id]&&b.t(S)){BG[b.id]=TDAY();fresh.push(b)}});LS.set('hp_badges',BG);
+/* Dates for badges earned before v11: only where the flash history proves the day, otherwise no date */
+function badgeHistDates(){const D={};const put=(id,d)=>{if(id&&d&&d!=='0'&&/^\d{4}-\d\d-\d\d$/.test(d)&&(!D[id]||d<D[id]))D[id]=d};
+  (LS.get('hp_days',[])||[]).forEach(r=>{if(r&&r.d)(r.ids||[]).forEach(id=>put(id,r.d))});
+  Object.entries(LS.get('hp_fltime',{})||{}).forEach(([id,d])=>put(id,d));
+  const out={};let all=[],allKnown=true;const firsts=[];
+  allCities().forEach(c=>{let f;try{f=flashedOf(c.code)}catch(e){f=new Set()}if(!f.size)return;const ds=[...f].map(id=>D[id]);const kn=ds.filter(Boolean).sort();
+    if(kn.length<ds.length)allKnown=false;all=all.concat(kn);firsts.push(kn[0]);if(c.code==='SPACE'&&kn.length===ds.length)out.orbit=kn[0]});
+  if(allKnown&&all.length){all.sort();firsts.sort();out.first=all[0];[[5,'lv5'],[10,'lv10'],[15,'lv15'],[25,'lv25']].forEach(([n,id])=>{if(firsts[n-1])out[id]=firsts[n-1]});
+    [[100,'c100'],[500,'c500']].forEach(([n,id])=>{if(all[n-1])out[id]=all[n-1]});
+    const per={};all.forEach(d=>per[d]=(per[d]||0)+1);const days=Object.keys(per).sort();
+    [[15,'marathon'],[30,'ultra']].forEach(([n,id])=>{const d=days.find(x=>per[x]>=n);if(d)out[id]=d})}
+  return out}
+function badgeMigrate(){if(!BG||LS.get('hp_badges_first',null))return;const vals=Object.values(BG).filter(Boolean).sort();const f=vals[0];
+  if(f){const H=badgeHistDates();Object.keys(BG).forEach(id=>{if(BG[id]===f)BG[id]=H[id]||''});LS.set('hp_badges',BG)}LS.set('hp_badges_first',f||TDAY())}
+function checkBadges(silent){const S=playerStats();const first=!BG;BG=BG||{};const fresh=[];let H=null;
+  if(silent&&!first)badgeMigrate();if(first)LS.set('hp_badges_first',TDAY());
+  BADGES.forEach(b=>{if(!(b.id in BG)&&b.t(S)){BG[b.id]=silent?((H=H||badgeHistDates())[b.id]||''):TDAY();fresh.push(b)}});LS.set('hp_badges',BG);
   if(!first&&!silent&&fresh.length){play('badge');pop('BADGE UNLOCKED',fresh.map(b=>b.name).join(' · '),'bdg')}
   try{const s=$('v11me');if(s)renderPlayer()}catch(e){}return fresh}
 setTimeout(()=>checkBadges(true),0);setTimeout(()=>checkBadges(true),6000); // after the saved and synced flashes have loaded
@@ -224,8 +239,14 @@ async function saveAll(frames,msg){msg.textContent='Preparing…';const files=[]
 
 /* ---------- modal ---------- */
 const MOD=document.createElement('div');MOD.className='v11m';MOD.hidden=true;MOD.setAttribute('role','dialog');document.body.appendChild(MOD);
-function openModal(title,html){MOD.innerHTML=`<div class="v11in"><div class="v11h"><b>${escapeHtml(title)}</b><button class="btn" id="v11x" aria-label="Close">✕</button></div><div class="v11b">${html}</div></div>`;MOD.hidden=false;$('v11x').onclick=closeModal;return MOD.querySelector('.v11b')}
-function closeModal(){MOD.hidden=true;MOD.innerHTML=''}
+function openModal(title,html){MOD.innerHTML=`<div class="v11in"><div class="v11grab" aria-hidden="true"></div><div class="v11h"><b>${escapeHtml(title)}</b><button class="btn" id="v11x" aria-label="Close">✕</button></div><div class="v11b">${html}</div></div>`;MOD.hidden=false;document.documentElement.classList.add('v11open');$('v11x').onclick=closeModal;
+  const inn=MOD.querySelector('.v11in'),body=MOD.querySelector('.v11b');let y0=null,dy=0;
+  inn.addEventListener('touchstart',e=>{const onTop=e.target.closest('.v11h,.v11grab');y0=(onTop||body.scrollTop<=0)?e.touches[0].clientY:null;dy=0},{passive:true});
+  inn.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0){inn.style.transform=`translateY(${dy}px)`;inn.style.transition='none'}},{passive:true});
+  inn.addEventListener('touchend',()=>{if(y0==null)return;inn.style.transition='';if(dy>90)closeModal();else inn.style.transform='';y0=null},{passive:true});
+  return body}
+MOD.addEventListener('click',e=>{if(e.target===MOD)closeModal()});
+function closeModal(){MOD.hidden=true;MOD.innerHTML='';document.documentElement.classList.remove('v11open')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!MOD.hidden)closeModal()});
 const thumbs=(F,box)=>{box.innerHTML='';F.forEach((f,k)=>{const fig=document.createElement('figure');fig.className='v11th'+(f.c.height===1920?' tall':'');const im=document.createElement('img');im.src=f.c.toDataURL('image/png');im.alt=f.kind;fig.appendChild(im);fig.insertAdjacentHTML('beforeend',`<figcaption>${escapeHtml(f.kind)}${f.counter?' '+f.counter:''} ⬇</figcaption>`);fig.onclick=async()=>{await saveImage(await toBlob(f.c),f.name,null);toast('Saved '+f.name)};box.appendChild(fig)})};
 async function openMission(){const T=trips();
@@ -269,13 +290,13 @@ async function badgeImage(b){await fontsReady();const W=1080,H=1350,c=mkCanvas(W
   ct(x,'PLAYER LEVEL '+S.level,W/2,1150,30,'#ff5aa8');ct(x,HANDLE,W/2,H-70,22,'#8d94bf');return c}
 function iconSvg(name,col,sz){const g=ICONS[name]||ICONS.star;let d='';g.forEach((r,y)=>[...r].forEach((ch,xx)=>{if(ch==='#')d+=`M${xx} ${y}h1v1h-1z`}));return `<svg viewBox="0 0 12 12" width="${sz}" height="${sz}" aria-hidden="true" shape-rendering="crispEdges"><path d="${d}" fill="${col}"/></svg>`}
 function openBadges(){const S=playerStats();BG=BG||{};
-  const b=openModal('BADGES',`<p class="note" style="margin:0">Tap an unlocked badge to save it as a post image (4:5).</p><div class="bdgrid">${BADGES.map(x=>{const on=!!BG[x.id];return `<button class="bdg${on?' on':''}" data-b="${x.id}" ${on?'':'aria-disabled="true"'}>${iconSvg(x.icon,on?x.col:'#3a4270',40)}<b>${x.name}</b><span>${escapeHtml(x.desc)}${on?' · '+BG[x.id]:''}</span></button>`}).join('')}</div>`);
+  const b=openModal('BADGES',`<p class="note" style="margin:0">Tap an unlocked badge to save it as a post image (4:5).</p><div class="bdgrid">${BADGES.map(x=>{const on=x.id in BG;return `<button class="bdg${on?' on':''}" data-b="${x.id}" ${on?'':'aria-disabled="true"'}>${iconSvg(x.icon,on?x.col:'#3a4270',40)}<b>${x.name}</b><span>${escapeHtml(x.desc)}${on&&BG[x.id]?' · '+fmtD(BG[x.id]):''}</span></button>`}).join('')}</div>`);
   b.querySelectorAll('.bdg.on').forEach(el=>el.onclick=async()=>{const x=BADGES.find(z=>z.id===el.dataset.b);const c=await badgeImage(x);await saveImage(await toBlob(c),'badge - '+x.name.toLowerCase()+'.png',null);toast('Saved badge: '+x.name)})}
 
 /* ---------- Me: player card with the new tools ---------- */
 const ME=document.createElement('div');ME.id='v11me';ME.className='v11me';
 function renderPlayer(){const S=playerStats();const tiers=[5,10,15,25,40,60];const nxt=tiers.find(t=>t>S.level)||S.level+5;const prev=[0].concat(tiers).filter(t=>t<=S.level).pop()||0;const f=(S.level-prev)/Math.max(1,nxt-prev);
-  const got=BADGES.filter(b=>BG&&BG[b.id]).length;
+  const got=BADGES.filter(b=>BG&&(b.id in BG)).length;
   ME.innerHTML=`<div class="v11pl"><div><span class="lbl">PLAYER LEVEL</span><b class="v11lv">${S.level}</b></div><div class="v11plr"><span>${S.total.toLocaleString('en-US')} flashes · ${S.pts.toLocaleString('en-US')} pts</span><div class="v11bar" aria-label="${S.level} of ${nxt} cities to the next badge"><i style="width:${(f*100).toFixed(1)}%"></i></div><span class="note">${nxt-S.level} more ${nxt-S.level===1?'city':'cities'} to level ${nxt} · best combo x${CB.best||0}</span></div></div>
    <div class="v11tools"><button class="btn y" id="v11-mr">🎞 Mission report</button><button class="btn" id="v11-bd">🏅 Badges ${got}/${BADGES.length}</button><button class="btn" id="v11-wn">🎯 Where next?</button><button class="btn" id="v11-sfx" aria-pressed="${SFX_ON}">${SFX_ON?'🔊 Sounds on':'🔇 Sounds off'}</button></div>`;
   $('v11-mr').onclick=openMission;$('v11-bd').onclick=openBadges;$('v11-wn').onclick=openWhereNext;
