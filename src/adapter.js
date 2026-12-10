@@ -23,10 +23,19 @@ $('map').style.display='none';
 const lmapEl=document.createElement('div');lmapEl.id='lmap';lmapEl.style.cssText='position:absolute;inset:0';$('screen').prepend(lmapEl);
 const LM=L.map(lmapEl,{zoomControl:false,preferCanvas:true}).setView([51.5,-0.12],13);
 const OSMA='© OpenStreetMap contributors';
-const BASES={osm:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Streets','abc'],hot:['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',OSMA+', tiles HOT/OSM France','Humanitarian','abc'],dark:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Dark','abc']};
+const BASES={osm:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Streets','abc',OFM+'/styles/liberty'],hot:['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',OSMA+', tiles HOT/OSM France','Humanitarian','abc'],dark:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Arcade night','abc',arcadeStyle]};
 let BASE='osm';try{BASE=localStorage.getItem('hp_base')||'osm'}catch(e){};if(!BASES[BASE])BASE='osm';
-let BL=null;function setBase(k){if(BL)LM.removeLayer(BL);BASE=k;const b=BASES[k];BL=L.tileLayer(b[0],{maxZoom:19,subdomains:b[3],attribution:b[1],className:k==='dark'?'tiles-dark':''}).addTo(LM);BL.bringToBack();try{localStorage.setItem('hp_base',k)}catch(e){};lmapEl.classList.toggle('darkbase',k==='dark')}
-setBase(BASE);
+// v11.3: vector map when the phone can draw it; picture tiles otherwise, or if the vector map can't load
+let BL=null,GLFAIL=false;
+function rasterBase(k){const b=BASES[k];return L.tileLayer(b[0],{maxZoom:19,subdomains:b[3],attribution:b[1],className:k==='dark'?'tiles-dark':''})}
+function setBase(k){if(BL)LM.removeLayer(BL);BL=null;BASE=k;const b=BASES[k];
+  if(b[4]&&HASGL&&!GLFAIL&&navigator.onLine!==false){try{const lay=L.maplibreGL({style:typeof b[4]==='function'?b[4]():b[4],maxZoom:19,attributionControl:{customAttribution:OFMA}});BL=lay.addTo(LM);
+    const gm=lay.getMaplibreMap&&lay.getMaplibreMap();let ok=false;
+    if(gm){gm.once('load',()=>{ok=true});gm.on('webglcontextlost',()=>{if(BL===lay){GLFAIL=true;setBase(BASE)}})}
+    setTimeout(()=>{if(!ok&&BL===lay){GLFAIL=true;setBase(BASE);toast('Vector map did not load, using the simple map')}},20000)}catch(e){BL=null;GLFAIL=true;try{console.warn("vector map off:",e)}catch(_){}}}
+  if(!BL)BL=rasterBase(k).addTo(LM);
+  if(BL.bringToBack)BL.bringToBack();try{localStorage.setItem('hp_base',k)}catch(e){};lmapEl.classList.toggle('darkbase',k==='dark')}
+LM.setMaxZoom(19);setBase(BASE);
 const LR=L.canvas({padding:.3,tolerance:10});let LInv=L.layerGroup().addTo(LM),LRoute=L.layerGroup().addTo(LM),LStart=L.layerGroup().addTo(LM),LMe=L.layerGroup().addTo(LM);
 let lastView='';
 function kToZoom(k,lat){return Math.max(2,Math.min(19,Math.log2(k*360*Math.cos(lat*Math.PI/180)/256)))}
@@ -205,7 +214,7 @@ const _rr=renderResult;renderResult=function(loop,el){_rr(loop,el);const host=el
 // ================= v22 STANDALONE EXTRAS =================
 var themeMap=null;
 // basemap switch
-{const b=document.createElement('button');b.id='basebtn';b.title='Map style';b.setAttribute('aria-label','Map style');const lab=()=>b.textContent=BASE==='dark'?'🌙':BASE==='hot'?'H':'🗺';lab();gpsBtn.after(b);
+{const b=document.createElement('button');b.id='basebtn';b.title='Map style';b.setAttribute('aria-label','Map style');const lab=()=>b.textContent=BASE==='dark'?'👾':BASE==='hot'?'H':'🗺';lab();gpsBtn.after(b);
  b.onclick=()=>{const ks=Object.keys(BASES);setBase(ks[(ks.indexOf(BASE)+1)%ks.length]);lab();try{localStorage.setItem('hp_base_manual','1')}catch(e){};toast('Map: '+BASES[BASE][2])};
  function themeMapF(e){let man=false;try{man=localStorage.getItem('hp_base_manual')==='1'}catch(x){}if(man)return;const k=(e==='light'||e==='field')?'osm':'dark';if(BASES[k]&&k!==BASE){setBase(k);lab()}}
  themeMap=themeMapF}

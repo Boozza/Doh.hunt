@@ -1,6 +1,7 @@
 // D'oh! Hunt Planner – offline support.
 // App + data: network first, cached copy when offline. Map tiles: every tile you have viewed is kept (up to ~4000).
-const APP = 'dh-app-v2', TILES = 'dh-tiles-v2', MAX_TILES = 4000;
+// v11.3: vector tiles, fonts and sprites from OpenFreeMap are kept the same way; its style files are network first.
+const APP = 'dh-app-v3', TILES = 'dh-tiles-v2', MAX_TILES = 4000;
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => c.addAll(['./', './index.html', './manifest.json'])).then(() => self.skipWaiting()));
 });
@@ -29,7 +30,27 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  if (u.hostname === 'cdnjs.cloudflare.com' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
+  if (u.hostname === 'tiles.openfreemap.org') {
+    const fixed = /\.(pbf|png|json)$/.test(u.pathname) && !/^\/styles\//.test(u.pathname) && u.pathname !== '/planet';
+    if (fixed) {
+      e.respondWith(caches.open(TILES).then(async c => {
+        const hit = await c.match(r);
+        if (hit) return hit;
+        try {
+          const res = await fetch(r);
+          if (res.ok) { c.put(r, res.clone()); trim(c); }
+          return res;
+        } catch (err) { return new Response('', { status: 504 }); }
+      }));
+    } else {
+      e.respondWith(fetch(r).then(res => {
+        if (res.ok) { const cl = res.clone(); caches.open(APP).then(c => c.put(r, cl)); }
+        return res;
+      }).catch(async () => (await (await caches.open(APP)).match(r)) || Response.error()));
+    }
+    return;
+  }
+  if (u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'cdnjs.cloudflare.com' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open(APP).then(async c => {
       const hit = await c.match(r);
       if (hit) return hit;
