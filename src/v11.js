@@ -34,7 +34,11 @@ const play=(k,...a)=>{if(SFX_ON)try{SND[k](...a)}catch(e){}};
 
 /* ---------- pop-up banner (combo, level up, badge) ---------- */
 const POP=document.createElement('div');POP.className='v11pop';POP.hidden=true;POP.setAttribute('role','status');document.body.appendChild(POP);
-function pop(big,small,cls){POP.className='v11pop '+(cls||'');POP.innerHTML=`<b>${escapeHtml(big)}</b>${small?`<span>${escapeHtml(small)}</span>`:''}`;POP.hidden=false;void POP.offsetWidth;POP.classList.add('on');clearTimeout(pop.t);pop.t=setTimeout(()=>{POP.classList.remove('on');setTimeout(()=>POP.hidden=true,250)},cls==='lvl'?2600:1500)}
+let popUntil=0,popQ=[];
+function pop(big,small,cls){const big2=cls==='lvl'||cls==='bdg';const now=Date.now();
+  if(now<popUntil&&POP.dataset.k==='big'){if(big2)popQ.push([big,small,cls]);return}
+  popShow(big,small,cls);popUntil=now+(cls==='lvl'?2600:1500);POP.dataset.k=big2?'big':'small'}
+function popShow(big,small,cls){POP.className='v11pop '+(cls||'');POP.innerHTML=`<b>${escapeHtml(big)}</b>${small?`<span>${escapeHtml(small)}</span>`:''}`;POP.hidden=false;void POP.offsetWidth;POP.classList.add('on');clearTimeout(pop.t);pop.t=setTimeout(()=>{POP.classList.remove('on');setTimeout(()=>{POP.hidden=true;popUntil=0;POP.dataset.k='';const n=popQ.shift();if(n)pop(...n)},250)},cls==='lvl'?2600:1500)}
 
 /* ---------- combo meter: flashes less than 4 minutes apart build a streak ---------- */
 const COMBO_MS=4*60*1000;
@@ -66,14 +70,14 @@ let LASTCH=LS.get('hp_lastchance',true)!==false;
 window.planBoost=i=>LASTCH&&(i[4]==='damaged')?4:1; // read by plan(): damaged pieces you have not flashed get picked first
 let CSEEN=LS.get('hp_cityseen',{})||{};
 const SLVNEW={};
-function lastVisit(code){let d='';try{(V.mergedVisits?V.mergedVisits():[]).forEach(v=>{if(v.code===code&&v.to>d)d=v.to})}catch(e){}return d}
-function slvData(c){if(!c)return null;const code=c.code;const vis=lastVisit(code);const seen=CSEEN[code];const ref=vis||(seen&&seen.d)||'';
+function lastVisit(code){let d='';const t=TDAY();try{(V.mergedVisits?V.mergedVisits():[]).forEach(v=>{const e=v.to<t?v.to:(v.from<t?v.from:'');if(v.code===code&&e>d)d=e})}catch(e){}return d}
+function slvData(c){if(!c)return null;const code=c.code;const vis=lastVisit(code);const seen=CSEEN[code];const look=(seen&&seen.before)||'';const ref=vis&&vis>=look?vis:look;
   const ch={back:[],gone:[],dmg:[]};
   if(ref)Object.entries((typeof NEWS!=='undefined'&&NEWS.changes)||{}).forEach(([id,v])=>{if(!v||!v.date||v.date<=ref)return;const h=INVBY.get(id);if(!h||h[0].code!==code)return;
     if(v.type==='destroyed')ch.gone.push(id);else if(v.type==='degraded'||v.type==='damaged')ch.dmg.push(id);else ch.back.push(id)});
   const nw=(SLVNEW[code]||[]).filter(id=>!flashed.has(id));
   const last=c.inv.filter(i=>i[4]==='damaged'&&!flashed.has(i[0])).map(i=>i[0]);
-  return {code,ref,vis:!!vis,nw,back:ch.back.filter(id=>!flashed.has(id)),gone:ch.gone,dmg:ch.dmg,last}}
+  return {code,ref,vis,look,nw,back:ch.back.filter(id=>!flashed.has(id)),gone:ch.gone,dmg:ch.dmg,last}}
 const SLVBOX=document.createElement('div');SLVBOX.className='slv';SLVBOX.hidden=true;$('screen').appendChild(SLVBOX);
 const SLVPLAN=document.createElement('div');SLVPLAN.className='slvplan';{const pp=$('p-plan');if(pp)pp.prepend(SLVPLAN)}
 const fmtD=d=>{if(!d)return '';const p=d.split('-');return (+p[2])+' '+V44mon(+p[1])+' '+p[0]};function V44mon(m){return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]||''}
@@ -81,7 +85,7 @@ const chips=(ids,cls)=>ids.slice(0,12).map(id=>`<button class="slvchip ${cls}" d
 function slvRender(){const d=slvData(city);if(!d){SLVBOX.hidden=true;SLVPLAN.innerHTML='';return}
   const parts=[d.nw.length?`<b class="g">+${d.nw.length}</b> new`:'',d.back.length?`<b class="g">↑${d.back.length}</b> back up`:'',d.gone.length?`<b class="r">✕${d.gone.length}</b> destroyed`:'',d.dmg.length?`<b class="o">!${d.dmg.length}</b> damaged`:''].filter(Boolean);
   const sig=d.code+'|'+d.ref+'|'+parts.join();const dis=LS.get('hp_slv_dis',{})||{};
-  const head=d.ref?`Since your ${d.vis?'last visit':'last look'} (${fmtD(d.ref)})`:'';
+  const head=d.ref?`Since your ${d.vis&&d.vis>=d.look?'last visit':'last look'} (${fmtD(d.ref)})`:'';
   const body=`${d.nw.length?`<div class="slvrow"><span>New</span>${chips(d.nw,'g')}</div>`:''}${d.back.length?`<div class="slvrow"><span>Back up</span>${chips(d.back,'g')}</div>`:''}${d.gone.length?`<div class="slvrow"><span>Destroyed</span>${chips(d.gone,'r')}</div>`:''}${d.dmg.length?`<div class="slvrow"><span>Damaged</span>${chips(d.dmg,'o')}</div>`:''}`;
   const lastRow=d.last.length?`<div class="slvrow"><span>Last chance</span>${chips(d.last,'o')}</div>`:'';
   SLVBOX.hidden=!(parts.length&&head)||dis[d.code]===sig;
@@ -91,9 +95,10 @@ function slvRender(){const d=slvData(city);if(!d){SLVBOX.hidden=true;SLVPLAN.inn
   bind(SLVBOX);bind(SLVPLAN);
   const x=SLVBOX.querySelector('[data-x]');if(x)x.onclick=()=>{dis[d.code]=sig;LS.set('hp_slv_dis',dis);SLVBOX.hidden=true};
   const lc=$('lc-first');if(lc)lc.onchange=()=>{LASTCH=lc.checked;LS.set('hp_lastchance',LASTCH);route=null;$('result').hidden=true;toast(LASTCH?'Damaged pieces now go first in the plan':'Damaged pieces planned like the rest')}}
-{const _lc=loadCity;loadCity=function(code){const r=_lc.apply(this,arguments);try{const c=city;if(c){const seen=CSEEN[c.code];const nums=c.inv.map(i=>i[0]);
-  if(seen&&seen.ids){const old=new Set(seen.ids);SLVNEW[c.code]=nums.filter(id=>!old.has(id)&&statusOf(id)!=='destroyed')}else SLVNEW[c.code]=[];
-  CSEEN[c.code]={d:TDAY(),ids:nums};LS.set('hp_cityseen',CSEEN);slvRender()}}catch(e){}return r}}
+{const _lc=loadCity;loadCity=function(code){const r=_lc.apply(this,arguments);try{const c=city;if(c){const t=TDAY();const nums=c.inv.map(i=>i[0]);let seen=CSEEN[c.code];
+  if(seen&&seen.d!==t)seen={d:t,before:seen.d,idsBefore:seen.ids,ids:nums};else seen=Object.assign(seen||{d:t},{ids:nums});
+  if(seen.idsBefore){const old=new Set(seen.idsBefore);SLVNEW[c.code]=nums.filter(id=>!old.has(id)&&statusOf(id)!=='destroyed')}else SLVNEW[c.code]=[];
+  CSEEN[c.code]=seen;LS.set('hp_cityseen',CSEEN);slvRender()}}catch(e){}return r}}
 {const _rf=refresh;refresh=function(){const r=_rf.apply(this,arguments);try{slvRender()}catch(e){}return r}}
 
 /* ---------- 6 · player level + badges ---------- */
@@ -140,7 +145,7 @@ function checkBadges(silent){const S=playerStats();const first=!BG;BG=BG||{};con
   BADGES.forEach(b=>{if(!BG[b.id]&&b.t(S)){BG[b.id]=TDAY();fresh.push(b)}});LS.set('hp_badges',BG);
   if(!first&&!silent&&fresh.length){play('badge');pop('BADGE UNLOCKED',fresh.map(b=>b.name).join(' · '),'bdg')}
   try{const s=$('v11me');if(s)renderPlayer()}catch(e){}return fresh}
-checkBadges(true);
+setTimeout(()=>checkBadges(true),0);setTimeout(()=>checkBadges(true),6000); // after the saved and synced flashes have loaded
 
 /* ---------- canvas helpers (pixel style, original artwork only) ---------- */
 const PF=sz=>`${sz}px "Press Start 2P", monospace`;
@@ -157,7 +162,11 @@ const HANDLE='@DOH.INVADERS';
 const SAFE_T=260,SAFE_B=1530; // Reels: keep text out of the top 13% and bottom 20% of 1920
 
 /* ---------- 2 · mission report generator ---------- */
-function trips(){let V2=[];try{V2=V.mergedVisits?V.mergedVisits():[]}catch(e){}return V2.filter(v=>v.ids&&v.ids.length)}
+function trips(){let V2=[];try{V2=V.mergedVisits?V.mergedVisits():[]}catch(e){}V2=V2.filter(v=>v.ids&&v.ids.length&&v.from).map(v=>({code:v.code,from:v.from,to:v.to||v.from,ids:[...v.ids]}));
+  // one trip = days in the same city no more than 2 days apart
+  const day=d=>Date.parse(d+'T12:00:00Z')/864e5;V2.sort((a,b)=>a.code.localeCompare(b.code)||a.from.localeCompare(b.from));const T=[];
+  V2.forEach(v=>{const p=T[T.length-1];if(p&&p.code===v.code&&day(v.from)-day(p.to)<=2){if(v.to>p.to)p.to=v.to;v.ids.forEach(id=>{if(!p.ids.includes(id))p.ids.push(id)})}else T.push(v)});
+  return T.sort((a,b)=>b.to.localeCompare(a.to)||b.from.localeCompare(a.from))}
 function levelInfo(v){const T=trips();const before=new Set();
   T.forEach(t=>{if(t.to<v.from)before.add(t.code)});
   allCities().forEach(c=>{let f;try{f=flashedOf(c.code)}catch(e){return}if(f.size&&!T.some(t=>t.code===c.code))before.add(c.code)}); // flashed with no dated visit: counted as earlier
