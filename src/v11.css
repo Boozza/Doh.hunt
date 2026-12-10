@@ -57,3 +57,7 @@ html.mf.nav-cities .slv,html.mf:has(#navbar:not([hidden])) .slv,#screen:has(#wor
 .v11grab{flex:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0}
 @media(min-width:760px){.v11m{align-items:center;padding-bottom:12px}.v11grab{display:none}}
 html.v11open,html.v11open body{overflow:hidden}
+
+/* v11.2: pieces you had already flashed are marked and muted */
+.slvchip.f{color:var(--muted);opacity:.75}.slvchip.f::after{content:" ✓";color:var(--green)}
+.slvrow>span{min-width:96px}
