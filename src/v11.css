@@ -61,3 +61,13 @@ html.v11open,html.v11open body{overflow:hidden}
 /* v11.2: pieces you had already flashed are marked and muted */
 .slvchip.f{color:var(--muted);opacity:.75}.slvchip.f::after{content:" ✓";color:var(--green)}
 .slvrow>span{min-width:96px}
+/* v11.3 · zoomed-out city invaders */
+.ovc{position:relative;display:grid;justify-items:center;transform:translate(-50%,-60%);cursor:pointer;color:#c9d0ff;filter:drop-shadow(1px 1px 0 #0a0d1c) drop-shadow(-1px -1px 0 #0a0d1c) drop-shadow(2px 2px 0 rgba(0,0,0,.45))}
+.ovc svg{display:block}
+.ovc b{position:absolute;left:calc(50% + 8px);top:-9px;min-width:18px;height:16px;padding:0 3px;box-sizing:border-box;background:#ff5aa8;color:#0a0d1c;border:2px solid #0a0d1c;font:700 10px/12px var(--f-mono,monospace);text-align:center}
+.ovc i{margin-top:2px;font:600 10px/1.1 system-ui,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap}
+.ovc.mine{color:var(--cyan,#45e6ff)}
+.ovc.cur{color:var(--yellow,#ffd90f)}.ovc.cur svg{transform:scale(1.25)}
+.ovc.done{color:var(--green,#45f08a);opacity:.55}.ovc.done b{background:var(--green,#45f08a)}
+.ovc.dead{opacity:.35}.ovc.dead b{background:#7d8199}
+.ovc.grp b{background:#ffd90f}

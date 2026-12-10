@@ -46,7 +46,9 @@ function draw(){
   LInv.clearLayers();LRoute.clearLayers();LStart.clearLayers();
   const order=route?new Map(route.stops.map((s,j)=>[s[0],j+1])):null;
   const LBLC=[];
-  for(const i of city.inv){const st=i[4],fl=flashed.has(i[0]);
+  try{renderOv()}catch(e){}
+  let OVLO=false;try{OVLO=LM.getZoom()<curThr()&&!worldOn}catch(e){}
+  for(const i of (OVLO?[]:city.inv)){const st=i[4],fl=flashed.has(i[0]);
     if(!visible(i))continue;
     const dead=st==='destroyed'||st==='hidden';
     const zf=Math.max(.8,Math.min(1.4,(LM.getZoom()-12)/4+.8)),cs=alienCell(i[3])*zf*(fl||dead?.7:1);
@@ -501,6 +503,30 @@ openWorld=function(){if(worldOn){hideWorldGrid();closeWorld(true);return}worldOn
 function closeWorld(back){if(!worldOn)return;worldOn=false;$('wbtn').setAttribute('aria-pressed','false');LM.removeLayer(WLay);worldLayers(false);if(wFloat){wFloat.remove();wFloat=null}if(back&&wPrev)LM.setView(wPrev[0],wPrev[1])}
 LM.on('zoomend',()=>{if(worldOn)renderWorldMap()});
 const _goCity=goCity;goCity=function(code){const same=city&&city.code===code;closeWorld(false);_goCity(code);if(same)try{fitCity()}catch(e){}};
+
+/* v11.3 · zoomed-out overview: every city as a small pixel invader with the pieces still to flash */
+const OVZ=9,LOv=L.layerGroup().addTo(LM);let ovLo='';
+// big areas (Lapland, Côte d'Azur) fit below OVZ, so the selected city keeps its pieces down to one step under its own fit zoom
+function curThr(){try{const [lo0,la0,lo1,la1]=city.bbox;return Math.min(OVZ,LM.getBoundsZoom([[la0,lo0],[la1,lo1]])-1)}catch(e){return OVZ}}
+const OVPX=['...#.#...','..#####..','.###.###.','#########','#.#.#.#.#','#.......#'];
+const ovSvg=(()=>{let r='';OVPX.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='#')r+='M'+x+' '+y+'h1v1h-1z'});return '<svg viewBox="0 0 9 6" width="27" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="'+r+'"/></svg>'})();
+function ovIcon(n,cls,label){return L.divIcon({className:'',iconSize:[0,0],html:`<div class="ovc ${cls}">${ovSvg}<b>${n}</b>${label?`<i>${escapeHtml(label)}</i>`:''}</div>`})}
+function renderOv(){LOv.clearLayers();if(worldOn||LM.getZoom()>=OVZ)return;
+  const z=LM.getZoom(),curIn=city&&z<curThr(),cur=curIn?city.code:null;
+  const W=worldStats().filter(w=>isFinite(w.lat)&&isFinite(w.lon)&&(curIn||!city||w.c.code!==city.code));
+  const pts=W.map(w=>({w,p:LM.latLngToLayerPoint([w.lat,w.lon])})).sort((a,b)=>((b.w.c.code===cur)-(a.w.c.code===cur))||(b.w.left-a.w.left));const used=new Set(),R=z<=3?34:42;
+  pts.forEach((a,ai)=>{if(used.has(ai))return;used.add(ai);const grp=[a];
+    pts.forEach((b,bi)=>{if(!used.has(bi)&&a.p.distanceTo(b.p)<R){used.add(bi);grp.push(b)}});
+    if(grp.length===1){const w=a.w,done=w.alive>0&&w.left===0,dead=w.alive===0;
+      const cls=(w.c.code===cur?'cur ':'')+(done?'done':dead?'dead':w.fl?'mine':'');
+      const m=L.marker([w.lat,w.lon],{icon:ovIcon(done?'✓':w.left,cls,z>=5?cityLabel(w.c):''),keyboard:true,title:cityLabel(w.c)+': '+(done?'cleared':w.left+' to flash')});
+      m.on('click',()=>goCity(w.c.code));LOv.addLayer(m)}
+    else{const left=grp.reduce((t,g)=>t+g.w.left,0),hasCur=grp.some(g=>g.w.c.code===cur),allDone=grp.every(g=>g.w.alive>0&&g.w.left===0);
+      const lat=grp.reduce((t,g)=>t+g.w.lat,0)/grp.length,lon=grp.reduce((t,g)=>t+g.w.lon,0)/grp.length;
+      const m=L.marker([lat,lon],{icon:ovIcon(allDone?'✓':left,'grp'+(hasCur?' cur':'')+(allDone?' done':''),grp.length+' cities'),title:grp.map(g=>cityLabel(g.w.c)).join(', ')});
+      m.on('click',()=>{LM.fitBounds(L.latLngBounds(grp.map(g=>[g.w.lat,g.w.lon])).pad(.4),{maxZoom:Math.min(OVZ-1,Math.max(z+2,5))})});LOv.addLayer(m)}})}
+LM.on('zoomend',()=>{const z=LM.getZoom(),k=(z<OVZ)+'|'+(z<curThr());if(k!==ovLo){ovLo=k;draw()}else if(z<OVZ)renderOv()});
+{const _wl=worldLayers;worldLayers=function(on){_wl(on);try{on?LM.removeLayer(LOv):(LM.addLayer(LOv),renderOv())}catch(e){}}}
 
 /* v43.2 · popups never open under the top bar or the sheet */
 LM.on('popupopen',e=>{try{const cs=getComputedStyle(document.documentElement);const hb=parseFloat(cs.getPropertyValue('--hb'))||60,sh=document.documentElement.classList.contains('mf')?(parseFloat(cs.getPropertyValue('--sheet-h'))||0):0;
