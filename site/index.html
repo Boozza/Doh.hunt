@@ -2982,8 +2982,8 @@ $('map').style.display='none';
 const lmapEl=document.createElement('div');lmapEl.id='lmap';lmapEl.style.cssText='position:absolute;inset:0';$('screen').prepend(lmapEl);
 const LM=L.map(lmapEl,{zoomControl:false,preferCanvas:true}).setView([51.5,-0.12],13);
 const OSMA='© OpenStreetMap contributors';
-const BASES={osm:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Streets','abc',OFM+'/styles/liberty'],hot:['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',OSMA+', tiles HOT/OSM France','Humanitarian','abc'],dark:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Arcade night','abc',arcadeStyle]};
-let BASE='osm';try{BASE=localStorage.getItem('hp_base')||'osm'}catch(e){};if(!BASES[BASE])BASE='osm';
+const BASES={osm:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Streets','abc',OFM+'/styles/liberty'],pos:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Light','abc',OFM+'/styles/positron'],dark:['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',OSMA,'Arcade night','abc',arcadeStyle]};
+let BASE='osm';try{BASE=localStorage.getItem('hp_base')||'osm'}catch(e){};if(BASE==='hot')BASE='pos';if(!BASES[BASE])BASE='osm';
 // v11.3: vector map when the phone can draw it; picture tiles otherwise, or if the vector map can't load
 let BL=null,GLFAIL=false;
 function rasterBase(k){const b=BASES[k];return L.tileLayer(b[0],{maxZoom:19,subdomains:b[3],attribution:b[1],className:k==='dark'?'tiles-dark':''})}
@@ -3173,7 +3173,7 @@ const _rr=renderResult;renderResult=function(loop,el){_rr(loop,el);const host=el
 // ================= v22 STANDALONE EXTRAS =================
 var themeMap=null;
 // basemap switch
-{const b=document.createElement('button');b.id='basebtn';b.title='Map style';b.setAttribute('aria-label','Map style');const lab=()=>b.textContent=BASE==='dark'?'👾':BASE==='hot'?'H':'🗺';lab();gpsBtn.after(b);
+{const b=document.createElement('button');b.id='basebtn';b.title='Map style';b.setAttribute('aria-label','Map style');const lab=()=>b.textContent=BASE==='dark'?'👾':BASE==='pos'?'☀️':'🗺';lab();gpsBtn.after(b);
  b.onclick=()=>{const ks=Object.keys(BASES);setBase(ks[(ks.indexOf(BASE)+1)%ks.length]);lab();try{localStorage.setItem('hp_base_manual','1')}catch(e){};toast('Map: '+BASES[BASE][2])};
  function themeMapF(e){let man=false;try{man=localStorage.getItem('hp_base_manual')==='1'}catch(x){}if(man)return;const k=(e==='light'||e==='field')?'osm':'dark';if(BASES[k]&&k!==BASE){setBase(k);lab()}}
  themeMap=themeMapF}
