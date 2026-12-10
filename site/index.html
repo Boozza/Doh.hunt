@@ -3475,12 +3475,13 @@ const _goCity=goCity;goCity=function(code){const same=city&&city.code===code;clo
 
 /* v11.3 · zoomed-out overview: every city as a round badge with the pieces still to flash */
 const OVZ=9,LOv=L.layerGroup().addTo(LM);let ovLo='';
+// other cities keep their badge at every zoom, so zooming into one never leaves an empty map; a tap switches to it
 // big areas (Lapland, Côte d'Azur) fit below OVZ, so the selected city keeps its pieces down to one step under its own fit zoom
 function curThr(){try{const [lo0,la0,lo1,la1]=city.bbox;return Math.min(OVZ,LM.getBoundsZoom([[la0,lo0],[la1,lo1]])-1)}catch(e){return OVZ}}
 // a round badge with the count inside, a little bigger for bigger counts
 function ovIcon(n,cls,label){const k=typeof n==='number'?n:1,d=Math.round(Math.min(40,24+5*Math.log10(Math.max(1,k))));
   return L.divIcon({className:'',iconSize:[0,0],html:`<div class="ovc ${cls}" style="--d:${d}px${String(n).length>=4?';font-size:10.5px':''}"><b>${n}</b>${label?`<i>${escapeHtml(label)}</i>`:''}</div>`})}
-function renderOv(){LOv.clearLayers();if(worldOn||LM.getZoom()>=OVZ)return;
+function renderOv(){LOv.clearLayers();if(worldOn)return;
   const z=LM.getZoom(),curIn=city&&z<curThr(),cur=curIn?city.code:null;
   const W=worldStats().filter(w=>isFinite(w.lat)&&isFinite(w.lon)&&(curIn||!city||w.c.code!==city.code));
   const pts=W.map(w=>({w,p:LM.latLngToLayerPoint([w.lat,w.lon])})).sort((a,b)=>((b.w.c.code===cur)-(a.w.c.code===cur))||(b.w.left-a.w.left));const used=new Set(),R=44;
@@ -3494,7 +3495,7 @@ function renderOv(){LOv.clearLayers();if(worldOn||LM.getZoom()>=OVZ)return;
       const lat=grp.reduce((t,g)=>t+g.w.lat,0)/grp.length,lon=grp.reduce((t,g)=>t+g.w.lon,0)/grp.length;
       const m=L.marker([lat,lon],{icon:ovIcon(allDone?'✓':left,'grp'+(hasCur?' cur':'')+(allDone?' done':''),grp.length+' cities'),title:grp.map(g=>cityLabel(g.w.c)).join(', ')});
       m.on('click',()=>{LM.fitBounds(L.latLngBounds(grp.map(g=>[g.w.lat,g.w.lon])).pad(.4),{maxZoom:Math.min(OVZ-1,Math.max(z+2,5))})});LOv.addLayer(m)}})}
-LM.on('zoomend',()=>{const z=LM.getZoom(),k=(z<OVZ)+'|'+(z<curThr());if(k!==ovLo){ovLo=k;draw()}else if(z<OVZ)renderOv()});
+LM.on('zoomend',()=>{const z=LM.getZoom(),k=(z<OVZ)+'|'+(z<curThr());if(k!==ovLo){ovLo=k;draw()}else renderOv()});
 {const _wl=worldLayers;worldLayers=function(on){_wl(on);try{on?LM.removeLayer(LOv):(LM.addLayer(LOv),renderOv())}catch(e){}}}
 
 /* v43.2 · popups never open under the top bar or the sheet */
