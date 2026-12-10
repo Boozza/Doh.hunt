@@ -8,7 +8,7 @@
 .h-top .cmb{position:relative;color:var(--pink);padding-bottom:4px;animation:v11blink .6s steps(2) infinite}
 .h-top .cmb i{position:absolute;left:0;bottom:0;height:3px;background:var(--pink);transition:width 1s linear}
 @keyframes v11blink{50%{color:var(--yellow)}}
-.slv{position:absolute;top:56px;left:10px;right:60px;z-index:502;background:color-mix(in srgb,var(--panel) 92%,transparent);border:2px solid var(--cyan);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.slv{position:absolute;top:56px;max-height:45vh;overflow:auto;left:10px;right:60px;z-index:502;background:color-mix(in srgb,var(--panel) 92%,transparent);border:2px solid var(--cyan);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .slvh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.slvh>b{font-family:var(--f-display);font-size:10px;color:var(--cyan)}
 .slvh>span{flex:1;min-width:120px}.slvh .btn{padding:2px 8px;min-height:0}
 .slv details summary,.slvp summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:4px}
@@ -17,11 +17,11 @@
 .slvchip.g,b.g{color:var(--green)}.slvchip.r,b.r{color:var(--red)}.slvchip.o,b.o{color:var(--orange)}
 .slvplan:empty{display:none}.slvplan{margin-bottom:10px}.slvp{border:2px solid var(--orange)!important}.slvp summary{color:inherit;font-size:13px}
 .slvp .check{margin-top:8px}
-.v11m{position:fixed;inset:0;z-index:2500;background:rgba(5,7,16,.78);display:flex;align-items:flex-end;justify-content:center}
+.v11m{position:fixed;inset:0;z-index:2500;background:rgba(5,7,16,.78);display:flex;align-items:flex-end;justify-content:center;padding:calc(44px + env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);overscroll-behavior:contain}
 .v11m[hidden]{display:none}
-.v11in{background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--yellow);width:min(720px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.v11in{background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--yellow);width:min(720px,100%);max-height:100%;min-height:0;display:flex;transition:transform .2s;flex-direction:column;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(min-width:760px){.v11m{align-items:center}.v11in{border-radius:14px}}
-.v11h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.v11h b{font-family:var(--f-display);font-size:13px;color:var(--yellow)}
+.v11h{flex:none;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.v11h b{font-family:var(--f-display);font-size:13px;color:var(--yellow)}
 .v11b{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
 .v11lbl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}.v11lbl select{font-size:15px}
 .v11grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
@@ -45,3 +45,15 @@
 .wnt{flex:1;display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.wnt b{font-size:15px;color:var(--text,inherit)}.wnt b small{font-weight:400;color:var(--muted)}
 .wnp{color:var(--cyan)!important}
 .wnv{text-align:right;display:flex;flex-direction:column}.wnv b{font-family:var(--f-display);font-size:14px;color:var(--yellow)}.wnv small{font-size:10px;color:var(--muted)}
+
+/* v11.1: keep the since-your-last-visit banner below the floating top bar */
+html.mf .slv{position:fixed;z-index:946;top:calc(var(--hb,60px) + 60px);left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));max-width:560px;max-height:calc(var(--vh,100vh) - var(--sheet-h,200px) - var(--hb,60px) - 90px)}
+@media(min-width:900px){html.mf .slv{right:404px}}
+html.mf.nav-cities .slv,html.mf:has(#navbar:not([hidden])) .slv,#screen:has(#world:not([hidden])) .slv{display:none!important}
+
+/* v11.1: sheets stay inside the iPhone safe area and can be closed */
+.v11b{min-height:0;overscroll-behavior:contain}
+.v11h #v11x{min-width:44px;min-height:40px;font-size:18px}
+.v11grab{flex:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0}
+@media(min-width:760px){.v11m{align-items:center;padding-bottom:12px}.v11grab{display:none}}
+html.v11open,html.v11open body{overflow:hidden}
