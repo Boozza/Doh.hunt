@@ -63,9 +63,11 @@ function draw(){
     if(route.geo&&route.geo.length===(route.path.length-1)){route.geo.forEach((g,j)=>{const leg=route.legs&&route.legs[j];const ride=leg&&leg.m!=='walk';
       L.polyline(ride||!g?[route.path[j],route.path[j+1]]:g,ride||!g?{color:'#ff5aa8',weight:3,dashArray:'4 8',opacity:.9}:{color:'#ff5aa8',weight:5,opacity:.9}).addTo(LRoute)})}
     else L.polyline(route.path,{color:'#ff5aa8',weight:4,dashArray:'8 6'}).addTo(LRoute)}
-  if(HOTEL)L.marker([HOTEL.lat,HOTEL.lon],{icon:L.divIcon({className:'',html:'<div class="hpin">'+pxi('hotel',20)+'</div>',iconSize:[30,30],iconAnchor:[15,15]})}).bindTooltip(HOTEL.name||'Hotel').addTo(LStart);
-  if(!(startSrc==='hotel'&&HOTEL))L.marker(start,{icon:L.divIcon({className:'',html:'<div class="flag">'+(startSrc==='gps'?'◎':'⚑')+'</div>',iconSize:[24,24],iconAnchor:[4,22]})}).addTo(LStart);
+  // start flag only when a start was really chosen (a pin, live location, or a planned route); never over the zoomed-out city badges
+  if(HOTEL&&!OVLO)L.marker([HOTEL.lat,HOTEL.lon],{icon:L.divIcon({className:'',html:'<div class="hpin">'+pxi('hotel',20)+'</div>',iconSize:[30,30],iconAnchor:[15,15]})}).bindTooltip(HOTEL.name||'Hotel').addTo(LStart);
+  if(!OVLO&&!(startSrc==='hotel'&&HOTEL)&&(userStart()||route))L.marker(start,{icon:L.divIcon({className:'',html:'<div class="flag">'+(startSrc==='gps'?'◎':'⚑')+'</div>',iconSize:[24,24],iconAnchor:[4,22]})}).addTo(LStart);
 }
+function userStart(){if(startSrc==='gps')return true;try{return !!(city&&localStorage.getItem('hp_start_'+city.code))}catch(e){return false}}
 function fitCity(){LM.invalidateSize();const [lo0,la0,lo1,la1]=city.bbox;LM.fitBounds([[la0,lo0],[la1,lo1]]);lastView='';view.k=0}
 function fitRoute(){if(route&&route.path.length>1){LM.fitBounds(route.path,{padding:[30,30]});view.k=0}}
 function resize(){LM.invalidateSize()}
@@ -512,9 +514,12 @@ function curThr(){try{const [lo0,la0,lo1,la1]=city.bbox;return Math.min(OVZ,LM.g
 // a round badge with the count inside, a little bigger for bigger counts
 function ovIcon(n,cls,label){const k=typeof n==='number'?n:1,d=Math.round(Math.min(40,24+5*Math.log10(Math.max(1,k))));
   return L.divIcon({className:'',iconSize:[0,0],html:`<div class="ovc ${cls}" style="--d:${d}px${String(n).length>=4?';font-size:10.5px':''}"><b>${n}</b>${label?`<i>${escapeHtml(label)}</i>`:''}</div>`})}
+// badge sits where the pieces are (median of every piece ever placed), not at the middle of the city's box
+const OVPOS={};function ovPos(c){if(c.code in OVPOS)return OVPOS[c.code];const la=c.inv.map(i=>i[1]).filter(isFinite).sort((a,b)=>a-b),lo=c.inv.map(i=>i[2]).filter(isFinite).sort((a,b)=>a-b);
+  return OVPOS[c.code]=la.length?[la[la.length>>1],lo[lo.length>>1]]:null}
 function renderOv(){LOv.clearLayers();if(worldOn)return;
   const z=LM.getZoom(),curIn=city&&z<curThr(),cur=curIn?city.code:null;
-  const W=worldStats().filter(w=>isFinite(w.lat)&&isFinite(w.lon)&&(curIn||!city||w.c.code!==city.code));
+  const W=worldStats().map(w=>{const q=ovPos(w.c);if(q){w.lat=q[0];w.lon=q[1]}return w}).filter(w=>isFinite(w.lat)&&isFinite(w.lon)&&(curIn||!city||w.c.code!==city.code));
   const pts=W.map(w=>({w,p:LM.latLngToLayerPoint([w.lat,w.lon])})).sort((a,b)=>((b.w.c.code===cur)-(a.w.c.code===cur))||(b.w.left-a.w.left));const used=new Set(),R=44;
   pts.forEach((a,ai)=>{if(used.has(ai))return;used.add(ai);const grp=[a];
     pts.forEach((b,bi)=>{if(!used.has(bi)&&a.p.distanceTo(b.p)<R){used.add(bi);grp.push(b)}});

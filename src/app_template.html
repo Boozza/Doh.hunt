@@ -584,7 +584,7 @@ function mfGoLabel(){const g=$('mf-go');if(g)g.textContent=route&&!$('result').h
 function mfApply(){document.documentElement.classList.toggle('mf',MF.on);if(MF.on)setSheet(MF.st);else document.documentElement.style.removeProperty('--sheet-h');try{localStorage.setItem('hp_layout',MF.on?'map':'classic')}catch(e){}}
 mfApply();
 /* ---- v41 · world overview ---- */
-function cityStats(c){const fl=flashedOf(c.code);let alive=0,left=0,pl=0,got=0;for(const i of c.inv){if(i[4]==='destroyed')continue;alive++;if(fl.has(i[0]))got++;else{left++;pl+=i[3]||0}}
+function cityStats(c){const fl=flashedOf(c.code);let alive=0,left=0,pl=0,got=0;for(const i of c.inv){const st=i[4];if(st!=='ok'&&st!=='damaged'&&st!=='unknown')continue;alive++;if(fl.has(i[0]))got++;else{left++;pl+=i[3]||0}}
   const b=c.bbox;return {c,alive,left,pl,got,fl:fl.size,pct:alive?got/alive:(fl.size?1:0),mine:isMine(c),lat:(b[1]+b[3])/2,lon:(b[0]+b[2])/2}}
 function worldStats(){return DATA.cities.map(cityStats)}
 function cityLabel(c){return c.name&&c.name!==c.code?c.name:c.code}
