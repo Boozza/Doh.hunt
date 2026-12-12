@@ -20,7 +20,7 @@ for f in glob.glob('seed/*.json'):
     j=json.load(open(f)); seed[j['city']]=j['ids']
 seed['SPACE']=['SPACE_02']
 st=json.load(open('../site/data/status.json'));nw=json.load(open('../site/data/news.json'))
-ad=open('mapstyle.js').read()+'\n'+open('adapter.js').read().replace('__SEED__',json.dumps(seed)).replace('__CHANGES__',json.dumps(st['changes'])).replace('__ITEMS__',json.dumps(nw['items']))
+ad=open('mapstyle.js').read()+'\n'+open('adapter.js').read().replace('__SEED__',json.dumps(seed)).replace('__CHANGES__',json.dumps(st['changes'])).replace('__ITEMS__',json.dumps(nw['items']))+'\n'+open('ug.js').read()
 s=t.replace('__FLAVOR__','Netlify').replace("loadCity(sel.value);\ninitDb().then(initField);",ad+"\nloadCity(sel.value);\ninitDb().then(initField);")
 s=s.replace("</style>",""".leaflet-container{background:#141c3e;font-family:var(--f-body)}
 .rnum{background:#0a0d1c;color:#fff;border:1px solid #ff5aa8;font-family:var(--f-mono);font-weight:600;padding:0 4px;box-shadow:none}
