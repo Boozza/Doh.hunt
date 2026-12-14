@@ -1,8 +1,10 @@
 [build]
   publish = "site"
   command = ""
-  # Deploy only when the published site (site/, except site/data) or this file changes; each production deploy costs credits.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site netlify.toml ':(exclude)site/data'"
+  # Dec 14, 2026: the app moved to Cloudflare (dohinvaders.boazcr.workers.dev). Netlify keeps v12 live as a fallback
+  # but skips every new build, so pushes spend no Netlify credits. To publish here again, restore the line below:
+  # ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site netlify.toml ':(exclude)site/data'"
+  ignore = "exit 0"
 
 [[headers]]
   for = "/data/*"
