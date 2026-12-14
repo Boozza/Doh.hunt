@@ -51,13 +51,44 @@ fullBackup=async function(){impShow('Preparing backup…');
   const ok=await saveImage(new Blob([JSON.stringify(out)],{type:'application/json'}),'doh-hunt-backup-'+TODAY()+'.json',null);
   impShow(ok?`Backup saved: ${n} flashed invaders, ${Object.keys(ph).length} photos, and ${Object.keys(store).length} settings and records (badges, days, hotels, favourites, routes). Keep the file in iCloud Drive – ♻ Restore loads all of it on any device or address.`:'Backup was not saved.');
   if(ok)try{localStorage.setItem('hp_lastbk',TODAY())}catch(e){}};
-{const _rb=restoreBackup;restoreBackup=async function(file){await _rb(file);
-  let j=null;try{j=JSON.parse(await file.text())}catch(e){return}
-  if(!j||j.app!=='doh-hunt-planner')return;
-  if(!j.store){impShow(($('alb-impres').innerHTML||'')+' <br>This is an older backup, so badges, days, hotels and settings were not in it.');return}
-  const n=storeMerge(j.store);
-  impShow(($('alb-impres').innerHTML||'')+(n?` <br>Also restored ${n} settings and records (badges, days, hotels, favourites, routes). <button class="btn y" id="v12-rl">Reload to apply</button>`:' <br>Settings and records were already up to date.'));
-  const b=$('v12-rl');if(b)b.onclick=()=>location.reload()}}
+// ---------- Restore with clear feedback (v12.0.1): result shows next to the button you pressed, plus a toast ----------
+function rsBox(){let b=$('v12-rsres');if(!b){const bk=$('bkup');if(!bk)return null;b=document.createElement('div');b.id='v12-rsres';b.className='note v12rs';b.hidden=true;b.setAttribute('role','status');const row=bk.closest('.inline')||bk.parentNode;row.after(b)}return b}
+function rsShow(html,done){try{impShow(html)}catch(x){}const b=rsBox();if(b){b.hidden=false;b.innerHTML=html;if(done)try{b.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(x){}}
+  document.querySelectorAll('.v12-rl').forEach(x=>x.onclick=()=>location.reload());
+  document.querySelectorAll('.v12-rsx').forEach(x=>x.onclick=()=>{const r=rsBox();if(r)r.hidden=true;const a=$('alb-impres');if(a)a.hidden=true})}
+function rsBusy(on){['v12-rs','alb-rs'].forEach(id=>{const x=$(id);if(!x)return;x.disabled=on;x.textContent=on?'Restoring…':'♻ Restore'})}
+restoreBackup=async function(file){
+  rsBusy(true);const R={nf:0,hadf:0,np:0,skip:0,pf:0,st:0,fx:false,hi:false,hiHad:false,rp:false};let step='the file';
+  try{
+    rsShow('Reading the backup file…');
+    let j=null;try{j=JSON.parse(await file.text())}catch(e){}
+    if(!j||j.app!=='doh-hunt-planner'){rsShow(`<b>✗ Nothing was restored.</b> “${escapeHtml(file&&file.name||'This file')}” is not a D'oh! Hunt backup. Pick a file named doh-hunt-backup-….json. <button class="btn v12-rsx">Close</button>`,true);toast('Restore failed – not a backup file');return}
+    step='flashed invaders';
+    Object.entries(j.flashed||{}).forEach(([c,ids])=>{if(!Array.isArray(ids))return;const s=flashedOf(c);const add=ids.filter(id=>!s.has(id));R.nf+=add.length;R.hadf+=ids.length-add.length;bulkFlash(c,add)});
+    step='photos';
+    const ph=Object.entries(j.photos||{});
+    for(let k=0;k<ph.length;k++){const [id,v]=ph[k];if(PHOTOS[id]){R.skip++;continue}
+      rsShow(`Restoring photos… ${k+1} / ${ph.length}`);
+      try{const bl=await fetch(v.data).then(r=>r.blob());await storePhoto(id,bl,v.date);R.np++}catch(e){R.pf++;_dl(e,'restore photo')}}
+    step='fixes, history and reports';
+    if(j.fixes&&typeof applyFixes==='function'&&Object.keys(j.fixes).length){try{applyFixes(j.fixes,true);R.fx=true}catch(e){_dl(e,'restore fixes')}}
+    if(j.history&&j.history.cities&&typeof setHist==='function'){if(typeof getHist==='function'&&getHist())R.hiHad=true;else{try{setHist(j.history);histChanged(j.history);R.hi=true}catch(e){_dl(e,'restore history')}}}
+    if(j.reports&&typeof applyReports==='function'&&Object.keys(j.reports).length){try{applyReports(Object.assign({},j.reports,getReports()),true);reportsChanged(getReports());R.rp=true}catch(e){_dl(e,'restore reports')}}
+    step='settings and records';
+    if(j.store)R.st=storeMerge(j.store);
+    try{renderGallery()}catch(e){_dl(e,'restore gallery')}try{refresh()}catch(e){_dl(e,'restore refresh')}try{renderScore()}catch(e){_dl(e,'restore score')}
+    const any=R.nf||R.np||R.st||R.hi||R.fx||R.rp;
+    const li=[`<b>${R.nf}</b> flashed invaders added${R.hadf?` (${R.hadf} were already marked)`:''}`,
+      `<b>${R.np}</b> photos added${R.skip?` (${R.skip} were already here)`:''}${R.pf?` · <b>${R.pf} could not be read</b>`:''}`,
+      j.store?`<b>${R.st}</b> settings and records (badges, days, hotels, favourites, routes)${R.st?'':' – already up to date'}`:'Settings and records were not in this older backup',
+      R.hi?'Hunt history restored':R.hiHad?'Hunt history: this phone already had one, so it was kept':'',
+      R.fx?'Location fixes restored':'',R.rp?'Reports restored':''].filter(Boolean);
+    rsShow(`<b>✓ Restore done</b> – backup from ${escapeHtml(j.date||'an unknown date')}<ul style="margin:6px 0;padding-left:18px">${li.map(x=>`<li>${x}</li>`).join('')}</ul>Nothing on this phone was removed.<div class="inline" style="flex-wrap:wrap;gap:6px;margin-top:6px">${R.st?'<button class="btn y v12-rl">Reload to apply</button>':''}<button class="btn v12-rsx">Close</button></div>`,true);
+    toast(any?`✓ Restored: ${R.nf} flashes, ${R.np} photos, ${R.st} settings`:'✓ Restore done – everything was already here');
+  }catch(e){_dl(e,'restore');
+    rsShow(`<b>✗ Restore stopped</b> while restoring ${step}: ${escapeHtml(String(e&&e.message||e))}. What was restored before this stays (${R.nf} flashes, ${R.np} photos). Try again, or open Problem log › Copy for Claude. <button class="btn v12-rsx">Close</button>`,true);
+    toast('Restore stopped – see the message')}
+  finally{rsBusy(false)}};
 bkNote=function(){let t='';try{t=localStorage.getItem('hp_lastbk')||''}catch(e){}
   $('bknote').textContent=(t?'Last backup: '+t+'. ':'')+'One file with everything: flashes, photos, history, reports, badges, days, hotels, routes and settings. ♻ Restore brings it all back, also on a new web address.'};
 try{bkNote()}catch(e){_dl(e,'v12 bknote')}
