@@ -1,0 +1,19 @@
+# v12: keeps the free Supabase project (cloud sync) awake.
+# Supabase pauses free projects after 7 days with little activity; one small read a day prevents that.
+# The key here is the publishable one that the app itself already ships with.
+name: Supabase keep-alive
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Small read from the sync table
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://rngabsumhzvckouwcufd.supabase.co/rest/v1/kv?select=key&limit=1" \
+            -H "apikey: sb_publishable_DbpG5P-HmkvJeznh-OGOdw_TeSqkoFr")
+          echo "Supabase answered $code"
+          test "$code" -lt 500

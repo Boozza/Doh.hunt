@@ -1,0 +1,18 @@
+/* v12 · readable outdoors: nothing under 11px, most text 12px+, bigger tap targets */
+.citysel label,.badge,.alb-stamps button span,.v11pl .lbl,.bdg b{font-size:11px}
+.tabs button,.result .big span,.chip,.gph span,.impl div,.ccard .cc-cred,.tstrip.sw figcaption,.slvh>b,.wnv small{font-size:12px}
+.stat span,.legend,.tag,table.sc th,.opp,.h-top,.alb-cap,.thopt small,.wt .wc span,.cref .src,.stgrid span,.v11pop span,.slvrow>span,.v11th figcaption,.bdg span{font-size:12.5px}
+.wbub .t,.mfver,.ovc i{font-size:12px}
+.mfpill small,.slvchip{font-size:12.5px}
+.bnav button{font-size:12px}.bnav .nbdg{font-size:11px}
+.mrow .mtx span{font-size:12.5px}
+.leaflet-tooltip.ilbl{font-size:12px}
+.chip{min-height:32px}
+.seg button{min-height:40px}
+.tchips button{min-height:44px;min-width:56px;font-size:16px}
+#mesub button{min-height:40px}
+.v12quick{display:grid;gap:8px;margin:4px 0 8px}
+.v12logw{margin-top:8px}
+.v12log{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}
+.v12log li{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:6px}
+.v12log li b{font-size:13px;word-break:break-word}.v12log li span{font-size:12px;color:var(--muted)}
