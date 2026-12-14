@@ -3,6 +3,8 @@
 // After a correct password the phone gets a signed cookie for 400 days. Changing APP_PASSWORD signs everyone out.
 // If APP_PASSWORD is not set, the site stays closed.
 const COOKIE = 'doh_s', DAYS = 400, enc = new TextEncoder();
+// Spaces or a line break around the password (easy to add when pasting into the dashboard or on the phone) are ignored.
+const clean = s => String(s || '').normalize('NFC').trim();
 
 async function hmac(key, msg) {
   const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -30,7 +32,7 @@ function page(msg, status) {
 form{display:flex;flex-direction:column;gap:14px;width:min(86vw,320px)}h1{font-size:24px;margin:0 0 6px;text-align:center}
 input,button{font-size:18px;padding:14px;border-radius:10px;border:1px solid #39407a;background:#151a36;color:inherit}button{background:#f5c400;color:#0a0d1c;font-weight:700;border:0}
 p{margin:0;text-align:center;color:#ff8a8a;min-height:1.2em}</style></head><body>
-<form method="post" action="/__login"><h1>👾 D'oh! Hunt</h1><input type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus required>
+<form method="post" action="/__login"><h1>👾 D'oh! Hunt</h1><input type="password" name="p" placeholder="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" autofocus required>
 <button>Open</button><p>${msg}</p></form></body></html>`;
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
@@ -42,8 +44,8 @@ export default {
     // The icons and manifest stay open so the home-screen icon looks right before sign-in.
     const open = /^\/(manifest\.json|favicon\.(ico|png)|icon(-192)?\.png|apple-touch-icon(-precomposed)?\.png)$/.test(url.pathname);
     if (url.pathname === '/__login' && req.method === 'POST') {
-      const f = await req.formData().catch(() => null), p = f ? String(f.get('p') || '') : '';
-      if (!same(await hmac('doh-pw', p), await hmac('doh-pw', env.APP_PASSWORD))) {
+      const f = await req.formData().catch(() => null), p = clean(f && f.get('p'));
+      if (!p || !same(await hmac('doh-pw', p), await hmac('doh-pw', clean(env.APP_PASSWORD)))) {
         await new Promise(r => setTimeout(r, 1500)); // slows down guessing
         return page('Wrong password', 401);
       }
