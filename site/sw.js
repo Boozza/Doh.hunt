@@ -79,3 +79,19 @@ self.addEventListener('fetch', e => {
     })));
   }
 });
+// v12.1: push notifications (news, invader changes, weekly backup). The message is encrypted by the server for this phone only.
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (x) { m = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(m.title || "D'oh! Hunt", {
+    body: m.body || 'Something new in D\'oh! Hunt.', tag: m.tag || 'doh', icon: '/icon-192.png', badge: '/icon-192.png', data: { url: m.url || '/' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    for (const c of cs) { if ('focus' in c) { c.postMessage({ doh: 'open', url }); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
+});

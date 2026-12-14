@@ -6,6 +6,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": true,
+  "kv_namespaces": [ { "binding": "PUSH", "id": "93afed5624cc49d5943e0d894bcaa799" } ],
+  "triggers": { "crons": [ "20 6 * * *" ] },
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",

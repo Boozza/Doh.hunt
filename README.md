@@ -11,3 +11,9 @@
 - `worker/index.js` is a simple app password: set the secret `APP_PASSWORD` in the Cloudflare dashboard (Worker > Settings > Variables and Secrets). A correct password keeps the phone signed in for 400 days; changing the secret signs everyone out. Without the secret the site stays closed. Spaces or a line break around the password are ignored.
 - Workers Builds: no build command; deploy command `npx wrangler deploy`; non-production branches `npx wrangler versions upload` (preview links).
 - `netlify.toml` stays until Netlify is switched off.
+
+## Push notifications (v12.1)
+- Me › Score › 🔔 Notifications turns them on for this phone (iPhone: only in the app opened from its home-screen icon, iOS 16.4+). Choices: invader news, invaders destroyed/damaged/back, weekly backup reminder (Sunday).
+- `worker/push.js`: Web Push (VAPID + aes128gcm) with no libraries. The Worker makes its own key pair on first use and keeps it in the KV namespace `doh-push` (binding `PUSH`), with one record per phone and the last announced data. No secret to set.
+- A Cron Trigger (`20 6 * * *` UTC, after the daily Doh-data update) compares news.json/status.json with the last run and sends what is new. The first run only records what is there.
+- `site/sw.js` shows the notification; tapping it opens NEWS (or the backup buttons).

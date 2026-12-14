@@ -2,6 +2,7 @@
 // The password is the secret APP_PASSWORD (set in the Cloudflare dashboard, never in the repo).
 // After a correct password the phone gets a signed cookie for 400 days. Changing APP_PASSWORD signs everyone out.
 // If APP_PASSWORD is not set, the site stays closed.
+import { api, daily } from './push.js';
 const COOKIE = 'doh_s', DAYS = 400, enc = new TextEncoder();
 // Spaces or a line break around the password (easy to add when pasting into the dashboard or on the phone) are ignored.
 const clean = s => String(s || '').normalize('NFC').trim();
@@ -54,10 +55,15 @@ export default {
     }
     if (url.pathname === '/__logout') return new Response(null, { status: 303, headers: { location: '/', 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
     if (!open && !(await signedIn(req, env))) return page('', 401);
+    if (url.pathname.startsWith('/__push/')) return api(req, env, url.pathname.slice(8));
     const res = await env.ASSETS.fetch(req);
     if (url.pathname.startsWith('/data/')) { // same as the old Netlify header: always check for fresh data
       const r = new Response(res.body, res); r.headers.set('cache-control', 'no-cache'); return r;
     }
     return res;
+  },
+  // Every morning after the public data update (about 07:45 Israel time): send what is new to every phone that turned notifications on.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(daily(env, event.scheduledTime).then(r => console.log('push daily', JSON.stringify(r))));
   }
 };

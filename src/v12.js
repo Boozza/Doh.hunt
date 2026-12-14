@@ -97,6 +97,43 @@ try{bkNote()}catch(e){_dl(e,'v12 bknote')}
   const d=document.createElement('details');d.className='fold v12logw';d.innerHTML='<summary>Problem log <span id="v12-logn"></span></summary><div id="v12-logbody"></div>';
   d.addEventListener('toggle',()=>{if(d.open)logRender()});const row=bk.closest('.inline')||bk.parentNode;row.after(d);logBadge()}}
 
+// ---------- Push notifications (v12.1): news, invader changes, weekly backup. Home-screen icon only on iPhone. ----------
+{const bk=$('bkup');if(bk){
+  const P={news:'📰 Invader news',status:'👾 Invaders destroyed, damaged or back',backup:'💾 Weekly backup reminder (Sunday)'};
+  let prefs={news:true,status:true,backup:true};try{Object.assign(prefs,JSON.parse(localStorage.getItem('hp_push')||'{}'))}catch(x){}
+  const d=document.createElement('details');d.className='fold v12push';d.id='v12-push';
+  d.innerHTML='<summary>🔔 Notifications <span id="v12-pst"></span></summary><div id="v12-pbody"></div>';
+  const row=bk.closest('.inline')||bk.parentNode;const lg=document.querySelector('.v12logw');(lg||row).after(d);
+  const ok=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const reg=()=>navigator.serviceWorker.ready;
+  const cur=async()=>{try{return await (await reg()).pushManager.getSubscription()}catch(x){_dl(x,'push get');return null}};
+  const post=(path,body)=>fetch('/__push/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'}).then(async r=>{let j={};try{j=await r.json()}catch(x){}if(!r.ok)throw new Error(j.error||('server answered '+r.status));return j});
+  const msg=(t,bad)=>{const m=$('v12-pmsg');if(m){m.textContent=t;m.style.color=bad?'var(--red,#ff6b6b)':''}};
+  async function render(){const b=$('v12-pbody'),st=$('v12-pst');if(!b)return;
+    if(!ok()){st.textContent='';b.innerHTML=`<p class="note">${ios&&!standalone?'On iPhone, notifications work only in the app opened from its home-screen icon (iOS 16.4 or newer). Open D\'oh! from the icon and turn them on here.':'This browser cannot show notifications from D\'oh!.'}</p>`;return}
+    const sub=await cur(),on=!!sub&&Notification.permission==='granted';st.textContent=on?'· on':'· off';
+    b.innerHTML=`<p class="note">${on?'You will get a notification each morning when something new comes in.':'Get a notification each morning when there is invader news or a change, and a weekly backup reminder.'}</p>`+
+      `<div class="v12pp">${Object.entries(P).map(([k,l])=>`<label><input type="checkbox" data-pk="${k}" ${prefs[k]!==false?'checked':''}> ${l}</label>`).join('')}</div>`+
+      `<div class="inline" style="flex-wrap:wrap;gap:6px">${on?'<button class="btn" id="v12-ptest">Send a test</button><button class="btn" id="v12-poff">Turn off</button>':'<button class="btn y" id="v12-pon">🔔 Turn on notifications</button>'}</div><p class="note" id="v12-pmsg"></p>`+
+      (Notification.permission==='denied'?'<p class="note">Notifications are blocked for D\'oh!. Allow them in Settings › Notifications › D\'oh! Hunt, then come back here.</p>':'');
+    b.querySelectorAll('[data-pk]').forEach(c=>c.onchange=async()=>{prefs[c.dataset.pk]=c.checked;try{localStorage.setItem('hp_push',JSON.stringify(prefs))}catch(x){}
+      const s=await cur();if(s)try{await post('sub',{sub:s.toJSON(),prefs});msg('Saved.')}catch(e){_dl(e,'push prefs');msg('Could not save: '+e.message,true)}});
+    if($('v12-pon'))$('v12-pon').onclick=async()=>{const btn=$('v12-pon');btn.disabled=true;msg('Asking for permission…');
+      try{const perm=await Notification.requestPermission();if(perm!=='granted'){msg('Notifications were not allowed.',true);btn.disabled=false;return}
+        const {key}=await fetch('/__push/key',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw new Error('server answered '+r.status);return r.json()});
+        const k=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((key.length+3)%4)),c=>c.charCodeAt(0));
+        const r=await reg();let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+        await post('sub',{sub:s.toJSON(),prefs});toast('🔔 Notifications are on');await render();msg('On. Tap “Send a test” to check.')}
+      catch(e){_dl(e,'push on');msg('Could not turn on: '+(e&&e.message||e),true);btn.disabled=false}};
+    if($('v12-ptest'))$('v12-ptest').onclick=async()=>{msg('Sending…');try{const s=await cur();await post('test',{sub:s.toJSON()});msg('Sent. It should arrive in a few seconds.')}catch(e){_dl(e,'push test');msg('Test failed: '+e.message,true)}};
+    if($('v12-poff'))$('v12-poff').onclick=async()=>{try{const s=await cur();if(s){await post('unsub',{sub:s.toJSON()}).catch(x=>_dl(x,'push unsub'));await s.unsubscribe()}toast('Notifications are off');render()}catch(e){_dl(e,'push off');msg('Could not turn off: '+e.message,true)}}}
+  d.addEventListener('toggle',()=>{if(d.open)render()});render().catch(e=>_dl(e,'push render'))}}
+// Opening from a notification: #news opens NEWS, #backup opens the backup buttons
+function v12open(h){try{if(h==='#news'){const t=$('t-news');if(t)t.click()}else if(h==='#backup'){const t=$('t-score');if(t)t.click();setTimeout(()=>{const b=$('bkup');if(b)b.scrollIntoView({block:'center'})},300)}}catch(e){_dl(e,'v12 open')}}
+if(/^#(news|backup)$/.test(location.hash)){const h=location.hash;setTimeout(()=>v12open(h),600);try{history.replaceState(null,'',location.pathname)}catch(x){}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',ev=>{const u=ev.data&&ev.data.doh==='open'&&ev.data.url;if(u)v12open(new URL(u).hash)});
+
 // ---------- Quick plan: start + time up top, the rest folded ----------
 {const ad=$('adjust');if(ad){const ss=$('startsrc'),sf=ss&&ss.closest('.field'),bf=$('mode')&&$('mode').closest('.field'),sn=$('startnote');
   const box=document.createElement('div');box.className='v12quick';[sf,sn,bf].forEach(x=>{if(x)box.appendChild(x)});ad.before(box);
