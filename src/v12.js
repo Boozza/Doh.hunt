@@ -142,4 +142,28 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 // ---------- Names that match the bottom bar ----------
 {const L={'t-plan':'HUNT','t-list':'MAP'};Object.entries(L).forEach(([id,l])=>{const t=$(id);if(t&&t.firstChild&&t.firstChild.nodeType===3)t.firstChild.textContent=l});
  const mk=document.querySelector('#mesub [data-t="t-mark"]');if(mk)mk.textContent='Mark flashed'}
+
+// ---------- v12.2.1 · tell me when a newer version is out ----------
+// The saved copy opens first when the network is slow, so a new version can wait one extra open.
+// On open and when the app comes back to the screen, ask the server for its version; if it is newer, offer a one-tap update.
+{const vn=v=>String(v||'').replace(/^v/,'').split('.').map(n=>+n||0);
+ const newer=(a,b)=>{const x=vn(a),y=vn(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
+ const mine=()=>{const e=$('appver');return e?e.textContent.trim():''};
+ let last=0,shown=false;
+ async function check(){if(shown||Date.now()-last<60000||!navigator.onLine)return;last=Date.now();
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+   if(j&&j.v&&newer(j.v,mine()))offer(j.v)}catch(e){}}
+ function offer(v){shown=true;const b=document.createElement('div');b.className='v12upd';b.setAttribute('role','status');
+  b.innerHTML=`<span>New version v${escapeHtml(String(v))} is ready</span><button class="btn y">Update now</button><button class="btn" aria-label="Later">✕</button>`;
+  document.body.appendChild(b);const [go,no]=b.querySelectorAll('button');
+  no.onclick=()=>b.remove();
+  go.onclick=async()=>{go.disabled=true;go.textContent='Updating…';
+   try{const r=await fetch('./?t='+Date.now(),{cache:'reload'});await r.text();await new Promise(z=>setTimeout(z,600))}catch(e){}
+   location.reload()}}
+ setTimeout(check,4000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+ window.v12check=()=>{last=0;shown=false;return check()}}
+// version line at the bottom of the Me page, so it is easy to see which version is open
+{const h=$('mehub');const put=()=>{if(!h.querySelector('.v12ver')){const p=document.createElement('p');p.className='note v12ver';p.style.cssText='margin:14px 0 4px;text-align:center';p.textContent='App version '+($('appver')?$('appver').textContent.trim():'');h.appendChild(p)}};
+ if(h){new MutationObserver(put).observe(h,{childList:true});put()}}
 })();

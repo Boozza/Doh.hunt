@@ -36,3 +36,5 @@
 .v122nt{display:flex;gap:8px;align-items:flex-start;padding:8px;border:2px dashed var(--line);border-radius:8px;font-size:15px;line-height:1.4}.v122nt>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .v122nl{display:flex;flex-direction:column;gap:8px}
 .v122ni{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--panel2,#141c3e);color:inherit;font:inherit;cursor:pointer}.v122ni b{color:var(--yellow)}
+
+.v12upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3000;display:flex;align-items:center;gap:8px;width:min(520px,calc(100% - 16px));box-sizing:border-box;background:#0a0d1c;border:2px solid var(--yellow);border-radius:12px;padding:8px 10px;box-shadow:0 4px 18px #000a;font-size:15px}.v12upd span{flex:1}

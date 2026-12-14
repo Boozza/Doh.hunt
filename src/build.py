@@ -83,3 +83,5 @@ for c in DW['cities']:
 dw=json.dumps(DW,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 html=head+s.replace('__DATA__',dw)+'</body></html>'
 open('../site/index.html','w').write(html)
+
+open('../site/version.json','w').write(json.dumps({'v':VER,'d':VD}))
