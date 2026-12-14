@@ -53,7 +53,19 @@ export async function send(env, sub, msg) {
   return r.status;
 }
 const subKey = async ep => 'sub:' + b64u(await crypto.subtle.digest('SHA-256', te.encode(ep))).slice(0, 22);
-const DEF = { news: true, status: true, backup: true };
+const DEF = { news: true, status: true, backup: true, mine: true };
+// Watch list sent by the app: the cities you have flashed in (or plan to hunt), with the numbers you already flashed there.
+// { CODE: { n: 'City name', f: [1, 2, 5] } } — no secret, no account; refreshed whenever the app opens or you flash.
+function cleanWatch(w) {
+  if (!w || typeof w !== 'object') return null;
+  const out = {}; let n = 0;
+  for (const [code, v] of Object.entries(w)) {
+    if (n >= 300 || !/^[A-Z0-9]{1,8}$/.test(code) || !v || typeof v !== 'object') continue;
+    const f = Array.isArray(v.f) ? v.f.filter(x => Number.isInteger(x) && x >= 0 && x < 100000).slice(0, 5000) : [];
+    out[code] = { n: String(v.n || code).slice(0, 40), f }; n++;
+  }
+  return out;
+}
 
 // /__push/* (only after the app password)
 export async function api(req, env, path) {
@@ -66,8 +78,17 @@ export async function api(req, env, path) {
   const k = await subKey(sub.endpoint);
   if (path === 'sub') {
     const prefs = Object.assign({}, DEF, b.prefs || {});
-    await env.PUSH.put(k, JSON.stringify({ sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, prefs, since: new Date().toISOString().slice(0, 10) }));
-    return j({ ok: true, prefs });
+    const old = await env.PUSH.get(k, 'json');
+    const watch = b.watch !== undefined ? cleanWatch(b.watch) : (old && old.watch) || null;
+    await env.PUSH.put(k, JSON.stringify({ sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, prefs, watch, since: (old && old.since) || new Date().toISOString().slice(0, 10) }));
+    return j({ ok: true, prefs, watching: watch ? Object.keys(watch).length : 0 });
+  }
+  if (path === 'watch') {
+    const old = await env.PUSH.get(k, 'json');
+    if (!old) return j({ error: 'Notifications are not on for this device.' }, 404);
+    old.watch = cleanWatch(b.watch); old.watchAt = new Date().toISOString();
+    await env.PUSH.put(k, JSON.stringify(old));
+    return j({ ok: true, watching: old.watch ? Object.keys(old.watch).length : 0 });
   }
   if (path === 'unsub') { await env.PUSH.delete(k); return j({ ok: true }); }
   if (path === 'test') {
@@ -80,6 +101,43 @@ export async function api(req, env, path) {
 
 const WORD = { destroyed: 'destroyed', degraded: 'damaged', reactivated: 'reactivated', restored: 'restored' };
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const numOf = id => { const m = /_(\d+)$/.exec(id); return m ? +m[1] : -1; };
+const codeOf = id => String(id).split('_')[0];
+const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Personal alert for one device: changes and news in the cities on its watch list.
+// Returns { msg, statusIds, newsKeys } so the general alerts can leave out what this one already said.
+export function personal(watch, chg, fresh, nk) {
+  if (!watch) return null;
+  const lines = [], statusIds = new Set(), newsKeys = new Set(); const cities = new Set();
+  const per = {};
+  for (const [id, v] of chg) {
+    const w = watch[codeOf(id)]; if (!w) continue;
+    const had = w.f.includes(numOf(id)), t = v.type;
+    let line = null;
+    if (!had && (t === 'reactivated' || t === 'restored')) line = `${id} is back on the wall – you still need it`;
+    else if (!had && t === 'degraded') line = `${id} is damaged – get it soon`;
+    else if (!had && t === 'destroyed') line = `${id} was destroyed before you got it`;
+    else if (had && t === 'destroyed') line = `${id} was destroyed – you got it in time`;
+    if (!line) continue;
+    statusIds.add(id); cities.add(w.n); (per[w.n] = per[w.n] || []).push(line);
+  }
+  for (const [name, ls] of Object.entries(per)) lines.push(`${name}: ${ls.slice(0, 3).join('; ')}${ls.length > 3 ? ` (+${ls.length - 3})` : ''}`);
+  for (const n of fresh) {
+    const txt = n.text || '';
+    const hit = Object.entries(watch).find(([code, w]) => new RegExp('\\b' + esc(code) + '_\\d', 'i').test(txt) || (w.n.length > 2 && new RegExp('\\b' + esc(w.n) + '\\b', 'i').test(txt)));
+    if (!hit) continue;
+    newsKeys.add(nk(n)); cities.add(hit[1].n); lines.push(txt);
+  }
+  if (!lines.length) return null;
+  const cs = [...cities];
+  return { msg: { title: `📍 ${cs.length === 1 ? cs[0] : cs.length + ' of your cities'}: ${plural(lines.length, 'update')}`, body: lines.join('\n').slice(0, 300), url: '/#news', tag: 'mine' }, statusIds, newsKeys };
+}
+function newsMsg(fresh) { return fresh.length ? { title: fresh.length === 1 ? '📰 Invader news' : `📰 ${fresh.length} invader news items`, body: fresh.slice(0, 3).map(n => n.text).join('\n').slice(0, 220), url: '/#news', tag: 'news' } : null; }
+function statusMsg(chg) {
+  if (!chg.length) return null;
+  const by = {}; chg.forEach(([id, v]) => { const w = WORD[v.type] || v.type || 'changed'; (by[w] = by[w] || []).push(id); });
+  return { title: `👾 ${plural(chg.length, 'invader')} changed`, body: Object.entries(by).map(([w, ids]) => `${w}: ${ids.slice(0, 6).join(', ')}${ids.length > 6 ? ` +${ids.length - 6}` : ''}`).join('\n').slice(0, 220), url: '/#news', tag: 'status' };
+}
 // Daily (cron): announce what is new in the public data since the last run, plus the weekly backup reminder on Sundays.
 export async function daily(env, when) {
   if (!env.PUSH) return { skipped: 'no KV' };
@@ -96,25 +154,29 @@ export async function daily(env, when) {
   const ns = new Set((seen && seen.news) || []), ss = new Set((seen && seen.status) || []);
   const fresh = items && seen && seen.news ? items.filter(n => !ns.has(nk(n))) : [];
   const chg = ch && seen && seen.status ? ch.filter(e => !ss.has(sk(e))) : [];
-  if (fresh.length) msgs.news = { title: fresh.length === 1 ? '📰 Invader news' : `📰 ${fresh.length} invader news items`, body: fresh.slice(0, 3).map(n => n.text).join('\n').slice(0, 220), url: '/#news', tag: 'news' };
-  if (chg.length) {
-    const by = {}; chg.forEach(([id, v]) => { const w = WORD[v.type] || v.type || 'changed'; (by[w] = by[w] || []).push(id); });
-    msgs.status = { title: `👾 ${plural(chg.length, 'invader')} changed`, body: Object.entries(by).map(([w, ids]) => `${w}: ${ids.slice(0, 6).join(', ')}${ids.length > 6 ? ` +${ids.length - 6}` : ''}`).join('\n').slice(0, 220), url: '/#news', tag: 'status' };
-  }
+  msgs.news = newsMsg(fresh); msgs.status = statusMsg(chg);
   if (new Date(when).getUTCDay() === 0) msgs.backup = { title: '💾 Weekly backup', body: 'Open D\'oh! › Me › ⬇ Backup everything and save the file to iCloud Drive.', url: '/#backup', tag: 'backup' };
-  let sent = 0, gone = 0, failed = 0, cursor;
+  let sent = 0, gone = 0, failed = 0, mineSent = 0, cursor;
   do {
     const l = await env.PUSH.list({ prefix: 'sub:', cursor }); cursor = l.list_complete ? null : l.cursor;
     for (const { name } of l.keys) {
       const rec = await env.PUSH.get(name, 'json'); if (!rec) continue;
-      for (const t of ['news', 'status', 'backup']) {
-        if (!msgs[t] || rec.prefs[t] === false) continue;
-        const st = await send(env, rec.sub, msgs[t]).catch(() => 0);
+      const mine = rec.prefs.mine !== false ? personal(rec.watch, chg, fresh, nk) : null;
+      const out = { mine: mine && mine.msg, news: msgs.news, status: msgs.status, backup: msgs.backup };
+      if (mine) { // leave out of the general alerts what the personal one already said
+        const restN = fresh.filter(n => !mine.newsKeys.has(nk(n))), restS = chg.filter(([id]) => !mine.statusIds.has(id));
+        out.news = restN.length === fresh.length ? msgs.news : newsMsg(restN);
+        out.status = restS.length === chg.length ? msgs.status : statusMsg(restS);
+      }
+      for (const t of ['mine', 'news', 'status', 'backup']) {
+        if (!out[t] || rec.prefs[t] === false) continue;
+        const st = await send(env, rec.sub, out[t]).catch(() => 0);
+        if (t === 'mine' && st >= 200 && st < 300) mineSent++;
         if (st === 404 || st === 410) { await env.PUSH.delete(name); gone++; break; }
         if (st >= 200 && st < 300) sent++; else failed++;
       }
     }
   } while (cursor);
   if (items || ch) await env.PUSH.put('seen', JSON.stringify(next));
-  return { first: !seen, read: { news: !!items, status: !!ch }, news: !!msgs.news, status: !!msgs.status, backup: !!msgs.backup, sent, gone, failed };
+  return { first: !seen, read: { news: !!items, status: !!ch }, news: !!msgs.news, status: !!msgs.status, backup: !!msgs.backup, mine: mineSent, sent, gone, failed };
 }

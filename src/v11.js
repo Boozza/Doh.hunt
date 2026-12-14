@@ -309,4 +309,6 @@ function mountMe(){const h=$('mehub');if(!h)return;const head=h.querySelector('.
 // Cities page: Where next button next to search
 {const pg=$('citiespg');if(pg)new MutationObserver(()=>{const row=pg.querySelector('.cp-row');if(row&&!row.querySelector('#cp-wn')){const b=document.createElement('button');b.className='btn';b.id='cp-wn';b.textContent='🎯 Next?';b.title='Where next? Cities ranked by points per hour';b.onclick=openWhereNext;row.appendChild(b)}}).observe(pg,{childList:true})}
 window.openMission=openMission;window.openWhereNext=openWhereNext;window.openBadges=openBadges;
+// v12.2 (web build) reuses the pixel-art helpers for its collection card and stats
+window.V11X={BADGES,ICONS,playerStats,bg,ct,drawIcon,pixBar,mkCanvas,fontsReady,toBlob,pubName,isHome,cName,PF,HANDLE,openModal,closeModal,iconSvg,fmtD,badges:()=>BG||{},allCities,rerender:()=>{try{renderPlayer()}catch(e){}}};
 })();

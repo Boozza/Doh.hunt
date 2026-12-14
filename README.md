@@ -17,3 +17,9 @@
 - `worker/push.js`: Web Push (VAPID + aes128gcm) with no libraries. The Worker makes its own key pair on first use and keeps it in the KV namespace `doh-push` (binding `PUSH`), with one record per phone and the last announced data. No secret to set.
 - A Cron Trigger (`20 6 * * *` UTC, after the daily Doh-data update) compares news.json/status.json with the last run and sends what is new. The first run only records what is there.
 - `site/sw.js` shows the notification; tapping it opens NEWS (or the backup buttons).
+
+## v12.2 extras (web build, src/v122.js)
+- **📊 My stats** (Me card): this month vs last, hunting-day streak and weeks in a row, month-by-month table, and when you hunt (day of week for every dated flash; hours from `hp_fltm`, the exact time kept for each flash from v12.2 on, plus older hunts at their start hour).
+- **🪪 Collection card**: one 1080×1350 image with cities, % of active pieces flashed, and badges. Home-country cities (Israel) are left off it.
+- **📝 Notes**: a personal note on any invader (`hp_notes`, `{id:{t,u}}`, newest wins, empty text = deleted). Included in the backup and synced as kv key `notes`.
+- **📍 Personal notifications**: the app sends `/__push/watch` with the cities you have flashed in (plus trip/hunt city) and the numbers you already have. The daily cron sends one "📍" alert for changes and news in those cities and leaves those items out of the general alerts. Pref key `mine`.

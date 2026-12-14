@@ -379,15 +379,15 @@ function sbDirty(){return sbLS('hp_sb_dirty',{})}
 function sbMark(k){const d=sbDirty();d[k]=1;sbSet('hp_sb_dirty',d);clearTimeout(SB.timer);SB.timer=setTimeout(sbFlush,800)}
 /* every local write of flashed/fixes goes through localStorage – catch it there */
 (function(){const _set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
-  const watch=this===window.localStorage&&!SB.applying&&typeof k==='string'&&(k.startsWith('hp_fl_')||k==='hp_fixes');let old=null;if(watch)try{old=this.getItem(k)}catch(e){}
+  const watch=this===window.localStorage&&!SB.applying&&typeof k==='string'&&(k.startsWith('hp_fl_')||k==='hp_fixes'||k==='hp_notes');let old=null;if(watch)try{old=this.getItem(k)}catch(e){}
   _set.call(this,k,v);if(!watch||old===String(v))return;try{if(!this.getItem('hp_sb_on'))return}catch(e){return}
-  if(k.startsWith('hp_fl_'))sbMark('flashed/'+k.slice(6));else if(k==='hp_fixes')sbMark('fixes')}})();
+  if(k.startsWith('hp_fl_'))sbMark('flashed/'+k.slice(6));else if(k==='hp_fixes')sbMark('fixes');else if(k==='hp_notes')sbMark('notes')}})();
 function sbLoad(){if(window.supabase)return Promise.resolve(window.supabase);return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';s.onload=()=>res(window.supabase);s.onerror=()=>rej(new Error('Could not load sync library'));document.head.appendChild(s)})}
 function sbUI(){const b=$('sb-btn');if(b){const st=SB.uid?(SB.state==='sync'?'sync':SB.state==='err'?'err':'ok'):'off';b.dataset.st=st;
     b.title=SB.uid?('Sync now ('+SB.email+(st==='err'?' – last sync failed':st==='sync'?' – syncing…':' – synced')+')'):'Sign in to sync your devices';b.setAttribute('aria-label',b.title)}
   const p=$('sb-panel');if(!p||p.hidden)return;
   const msg='<div id="sb-msg" class="muted" style="min-height:1em"></div>';
-  if(SB.uid)p.innerHTML=`<b>☁ Account</b><div>Signed in as <b>${escapeHtml(SB.email)}</b></div><div class="muted">Flashed, location fixes and photos sync between your devices.${SB.last?' Last sync '+escapeHtml(SB.last)+'.':''}${SB.state==='err'?' Last attempt failed.':''}</div>
+  if(SB.uid)p.innerHTML=`<b>☁ Account</b><div>Signed in as <b>${escapeHtml(SB.email)}</b></div><div class="muted">Flashed, location fixes, notes and photos sync between your devices.${SB.last?' Last sync '+escapeHtml(SB.last)+'.':''}${SB.state==='err'?' Last attempt failed.':''}</div>
    <div class="inline" style="gap:6px;flex-wrap:wrap"><button class="btn y" id="sb-now">Sync now</button><button class="btn" id="sb-out">Sign out</button></div>
    <div class="muted" style="margin-top:4px">Password (to sign in on other devices without an email link)</div>
    <div class="inline" style="gap:6px"><input id="sb-pw" type="password" autocomplete="new-password" placeholder="new password (6+ chars)" style="flex:1;min-width:0"><button class="btn" id="sb-setpw">Set</button></div>${msg}`;
@@ -410,7 +410,7 @@ function sbUI(){const b=$('sb-btn');if(b){const st=SB.uid?(SB.state==='sync'?'sy
   const mi=$('sb-mail');if(mi&&!mi.value)mi.value=sbLS('hp_sb_mail','')||''}
 function sbState(s){SB.state=s;if(s==='ok')SB.last=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});sbUI()}
 async function sbUp(key,value){const {error}=await SB.c.from('kv').upsert({owner:SB.uid,key,value,updated_at:new Date().toISOString()},{onConflict:'owner,key'});if(error)throw error}
-function sbLocalVal(k){if(k.startsWith('flashed/'))return {ids:sbLS('hp_fl_'+k.slice(8),[])};if(k==='fixes')return {fixes:sbLS('hp_fixes',{})};return null}
+function sbLocalVal(k){if(k.startsWith('flashed/'))return {ids:sbLS('hp_fl_'+k.slice(8),[])};if(k==='fixes')return {fixes:sbLS('hp_fixes',{})};if(k==='notes')return {notes:sbLS('hp_notes',{})};return null}
 async function sbFlush(){if(!SB.uid||SB.busy)return;const d=sbDirty(),ks=Object.keys(d);if(!ks.length)return;SB.busy=true;sbState('sync');let bad=false;
   for(const k of ks){try{if(k.startsWith('photo+/'))await sbPhotoUp(k.slice(7));else if(k.startsWith('photo-/'))await sbPhotoDel(k.slice(7));else{const v=sbLocalVal(k);if(v)await sbUp(k,v)}
     const n=sbDirty();delete n[k];sbSet('hp_sb_dirty',n)}catch(e){bad=true;console.warn('sync',k,e)}}
@@ -422,6 +422,11 @@ window.reportsChanged=function(r){if(typeof SB!=='undefined'&&SB.uid)sbUp('repor
 window.histChanged=function(h){try{localStorage.setItem('hp_hist',JSON.stringify(h))}catch(e){}if(typeof SB!=='undefined'&&SB.uid)sbUp('history',h).catch(()=>{})};
 tripChanged=function(t){try{localStorage.setItem('hp_trip',JSON.stringify(t))}catch(e){}if(typeof SB!=='undefined'&&SB.uid)sbUp('trip',t).catch(()=>{})};
 function sbApplyTrip(t){try{localStorage.setItem('hp_trip',JSON.stringify(t))}catch(e){}try{setTrip(t)}catch(e){}}
+/* v12.2 notes: one entry per invader {t:text,u:time}; the newer one wins, an empty text is a deletion */
+function sbApplyNotes(n){if(!n||typeof n!=='object')return false;const loc=sbLS('hp_notes',{});let ch=false,newer=false;
+  Object.entries(n).forEach(([id,v])=>{if(!v||typeof v.u!=='number')return;const l=loc[id];if(!l||v.u>l.u){loc[id]={t:String(v.t||'').slice(0,1000),u:v.u};ch=true}});
+  Object.entries(loc).forEach(([id,l])=>{const v=n[id];if(l&&(!v||l.u>v.u))newer=true});
+  if(ch){SB.applying=true;try{localStorage.setItem('hp_notes',JSON.stringify(loc))}catch(e){}SB.applying=false;try{if(window.v122notesApplied)v122notesApplied()}catch(e){}}return newer}
 function sbApplyFixes(f){if(!f)return;const loc=sbLS('hp_fixes',{});let ch=false;Object.entries(f).forEach(([id,v])=>{if(JSON.stringify(loc[id])!==JSON.stringify(v)){loc[id]=v;ch=true}});
   if(!ch)return;SB.applying=true;try{localStorage.setItem('hp_fixes',JSON.stringify(loc))}catch(e){}SB.applying=false;applyFixes(f,true)}
 async function sbPhotoGet(id,path,date){if(PHOTOS[id])return;const {data,error}=await SB.c.storage.from('photos').download(path);if(error||!data)throw error||new Error('no data');
@@ -445,6 +450,7 @@ async function sbFull(loud){if(!SB.uid||SB.busy)return;SB.busy=true;sbState('syn
     if(srv.trip&&srv.trip.city!==undefined)sbApplyTrip(srv.trip);else getData('trip.json').then(t=>{if(t&&t.city){sbApplyTrip(t);sbUp('trip',t).catch(()=>{})}}).catch(()=>{});
     if(srv.reports&&srv.reports.reports){try{applyReports(srv.reports.reports,true)}catch(e){}}else{const lr=sbLS('hp_reports',null);if(lr&&Object.keys(lr).length)sbUp('reports',{reports:lr}).catch(()=>{})}
     if(srv.history&&srv.history.cities){try{setHist(srv.history)}catch(e){}}else{const lh=sbLS('hp_hist',null);if(lh&&lh.cities)sbUp('history',lh).catch(()=>{})}
+    if(sbApplyNotes((srv.notes&&srv.notes.notes)||{}))dirty.notes=1;
     const sf=(srv.fixes&&srv.fixes.fixes)||{};sbApplyFixes(sf);const lf=sbLS('hp_fixes',{});if(Object.keys(lf).some(id=>!sf[id]||JSON.stringify(sf[id])!==JSON.stringify(lf[id])))dirty.fixes=1;
     const local=await pAll();const sp=Object.keys(srv).filter(k=>k.startsWith('photos/'));let got=0;
     const known=new Set(sbLS('hp_sb_ph_'+SB.uid,[]));let gone=0;
@@ -460,7 +466,7 @@ function sbRT(){if(SB.ch)SB.c.removeChannel(SB.ch);SB.ch=SB.c.channel('kv-'+SB.u
   const r=p.new&&p.new.key?p.new:p.old;if(!r||!r.key)return;if(r.owner&&r.owner!==SB.uid)return;const k=r.key,dirty=sbDirty();
   if(p.eventType==='DELETE'){if(k.startsWith('photos/')){const id=k.slice(7);if(PHOTOS[id]&&!dirty['photo+/'+id]){await _sbRemove(id);try{renderGallery()}catch(e){}}}return}
   if(dirty[k])return;const v=p.new.value||{};
-  if(k.startsWith('flashed/'))sbApplyFlashed(k.slice(8),v.ids);else if(k==='fixes')sbApplyFixes(v.fixes);else if(k==='trip')sbApplyTrip(v);else if(k==='history'){try{if(v&&v.cities)setHist(v)}catch(e){}}else if(k==='reports'){try{if(v&&v.reports)applyReports(v.reports,true)}catch(e){}}
+  if(k.startsWith('flashed/'))sbApplyFlashed(k.slice(8),v.ids);else if(k==='fixes')sbApplyFixes(v.fixes);else if(k==='notes')sbApplyNotes(v.notes);else if(k==='trip')sbApplyTrip(v);else if(k==='history'){try{if(v&&v.cities)setHist(v)}catch(e){}}else if(k==='reports'){try{if(v&&v.reports)applyReports(v.reports,true)}catch(e){}}
   else if(k.startsWith('photos/')){try{await sbPhotoGet(k.slice(7),v.path,v.date);renderGallery()}catch(e){}}
   sbState('ok')}).subscribe()}
 async function sbInit(){try{const lib=await sbLoad();SB.c=lib.createClient(SB.url,SB.key,{auth:{persistSession:true,detectSessionInUrl:true,autoRefreshToken:true,flowType:'implicit'}});

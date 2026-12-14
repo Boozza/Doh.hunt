@@ -99,8 +99,8 @@ try{bkNote()}catch(e){_dl(e,'v12 bknote')}
 
 // ---------- Push notifications (v12.1): news, invader changes, weekly backup. Home-screen icon only on iPhone. ----------
 {const bk=$('bkup');if(bk){
-  const P={news:'📰 Invader news',status:'👾 Invaders destroyed, damaged or back',backup:'💾 Weekly backup reminder (Sunday)'};
-  let prefs={news:true,status:true,backup:true};try{Object.assign(prefs,JSON.parse(localStorage.getItem('hp_push')||'{}'))}catch(x){}
+  const P={mine:'📍 My cities: changes and new pieces where I hunt',news:'📰 All invader news',status:'👾 All invaders destroyed, damaged or back',backup:'💾 Weekly backup reminder (Sunday)'};
+  let prefs={mine:true,news:true,status:true,backup:true};try{Object.assign(prefs,JSON.parse(localStorage.getItem('hp_push')||'{}'))}catch(x){}
   const d=document.createElement('details');d.className='fold v12push';d.id='v12-push';
   d.innerHTML='<summary>🔔 Notifications <span id="v12-pst"></span></summary><div id="v12-pbody"></div>';
   const row=bk.closest('.inline')||bk.parentNode;const lg=document.querySelector('.v12logw');(lg||row).after(d);
@@ -124,7 +124,7 @@ try{bkNote()}catch(e){_dl(e,'v12 bknote')}
         const {key}=await fetch('/__push/key',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw new Error('server answered '+r.status);return r.json()});
         const k=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((key.length+3)%4)),c=>c.charCodeAt(0));
         const r=await reg();let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
-        await post('sub',{sub:s.toJSON(),prefs});toast('🔔 Notifications are on');await render();msg('On. Tap “Send a test” to check.')}
+        await post('sub',{sub:s.toJSON(),prefs});if(window.v122watchNow)await v122watchNow();toast('🔔 Notifications are on');await render();msg('On. Tap “Send a test” to check.')}
       catch(e){_dl(e,'push on');msg('Could not turn on: '+(e&&e.message||e),true);btn.disabled=false}};
     if($('v12-ptest'))$('v12-ptest').onclick=async()=>{msg('Sending…');try{const s=await cur();await post('test',{sub:s.toJSON()});msg('Sent. It should arrive in a few seconds.')}catch(e){_dl(e,'push test');msg('Test failed: '+e.message,true)}};
     if($('v12-poff'))$('v12-poff').onclick=async()=>{try{const s=await cur();if(s){await post('unsub',{sub:s.toJSON()}).catch(x=>_dl(x,'push unsub'));await s.unsubscribe()}toast('Notifications are off');render()}catch(e){_dl(e,'push off');msg('Could not turn off: '+e.message,true)}}}

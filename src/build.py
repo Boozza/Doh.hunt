@@ -24,7 +24,7 @@ ad=open('mapstyle.js').read()+'\n'+open('adapter.js').read().replace('__SEED__',
 # v12: web build logs swallowed errors (Me > Score > Problem log) instead of dropping them
 import re
 LOGC=lambda x:re.sub(r'catch\((\w+)\)\{\}',r'catch(\1){_dl(\1)}',x)
-ad=LOGC(ad)+'\n'+open('v12.js').read()
+ad=LOGC(ad)+'\n'+open('v12.js').read()+'\n'+open('v122.js').read()
 s=LOGC(t).replace('__FLAVOR__','Netlify').replace("loadCity(sel.value);\ninitDb().then(initField);",ad+"\nloadCity(sel.value);\ninitDb().then(initField);")
 s=s.replace("</style>",""".leaflet-container{background:#141c3e;font-family:var(--f-body)}
 .rnum{background:#0a0d1c;color:#fff;border:1px solid #ff5aa8;font-family:var(--f-mono);font-weight:600;padding:0 4px;box-shadow:none}
