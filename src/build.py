@@ -21,7 +21,11 @@ for f in glob.glob('seed/*.json'):
 seed['SPACE']=['SPACE_02']
 st=json.load(open('../site/data/status.json'));nw=json.load(open('../site/data/news.json'))
 ad=open('mapstyle.js').read()+'\n'+open('adapter.js').read().replace('__SEED__',json.dumps(seed)).replace('__CHANGES__',json.dumps(st['changes'])).replace('__ITEMS__',json.dumps(nw['items']))+'\n'+open('ug.js').read()
-s=t.replace('__FLAVOR__','Netlify').replace("loadCity(sel.value);\ninitDb().then(initField);",ad+"\nloadCity(sel.value);\ninitDb().then(initField);")
+# v12: web build logs swallowed errors (Me > Score > Problem log) instead of dropping them
+import re
+LOGC=lambda x:re.sub(r'catch\((\w+)\)\{\}',r'catch(\1){_dl(\1)}',x)
+ad=LOGC(ad)+'\n'+open('v12.js').read()
+s=LOGC(t).replace('__FLAVOR__','Netlify').replace("loadCity(sel.value);\ninitDb().then(initField);",ad+"\nloadCity(sel.value);\ninitDb().then(initField);")
 s=s.replace("</style>",""".leaflet-container{background:#141c3e;font-family:var(--f-body)}
 .rnum{background:#0a0d1c;color:#fff;border:1px solid #ff5aa8;font-family:var(--f-mono);font-weight:600;padding:0 4px;box-shadow:none}
 .rnum:before{display:none}
@@ -59,6 +63,7 @@ s=s.replace("</style>",""".leaflet-container{background:#141c3e;font-family:var(
 .mpb{font:600 13px var(--f-body);padding:7px 11px;border-radius:6px;border:1px solid #0a0d1c;background:#fff;color:#0a0d1c!important;text-decoration:none;cursor:pointer}.mpb.y{background:#ffd90f}
 .hotelbox>*,#mh-list,#mh-res{min-width:0}
 </style>""",1)
+s=s.replace('</style>',open('v12.css').read()+'</style>',1)  # v12 readability rules come last
 head='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>D'oh! Hunt Planner</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0a0d1c">
@@ -70,5 +75,11 @@ head='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="v
 <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous"></script>
 <style>html{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}</style>
 </head><body>'''
-html=head+s.replace('__DATA__',d)+'</body></html>'
+# v12: the web map draws from vector tiles, so the old canvas outlines (rails, roads, water, rivers) are left out of the web build
+DW=json.load(open('data.json'))
+for c in DW['cities']:
+    for k in ('rails','roads','water','rivers'):
+        if k in c:c[k]=[]
+dw=json.dumps(DW,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
+html=head+s.replace('__DATA__',dw)+'</body></html>'
 open('../site/index.html','w').write(html)

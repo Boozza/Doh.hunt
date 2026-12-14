@@ -1,5 +1,5 @@
 // D'oh! Hunt Planner – offline support.
-// App + data: network first, cached copy when offline. Map tiles: every tile you have viewed is kept (up to ~4000).
+// App + data: network first, but the saved copy opens after 2.5 s on a slow connection (v12). Map tiles: every tile you have viewed is kept (up to ~4000).
 // v11.3: vector tiles, fonts and sprites from OpenFreeMap are kept the same way; its style files are network first.
 const APP = 'dh-app-v3', TILES = 'dh-tiles-v2', MAX_TILES = 4000;
 self.addEventListener('install', e => {
@@ -62,16 +62,20 @@ self.addEventListener('fetch', e => {
   }
   const sameOrData = u.origin === self.location.origin || u.hostname === 'raw.githubusercontent.com';
   if (sameOrData || u.hostname === 'api.open-meteo.com') {
-    const ignoreSearch = sameOrData;
-    e.respondWith(fetch(r).then(res => {
-      if (res.ok) { const cl = res.clone(); caches.open(APP).then(c => c.put(ignoreSearch ? u.origin + u.pathname : r, cl)); }
-      return res;
-    }).catch(async () => {
-      const c = await caches.open(APP);
-      const hit = await c.match(ignoreSearch ? u.origin + u.pathname : r, { ignoreSearch });
-      if (hit) return hit;
-      if (r.mode === 'navigate') return (await c.match('./index.html')) || Response.error();
-      return Response.error();
-    }));
+    // v12: try the network, but if it is slow (roaming, weak signal) open the saved copy after a few seconds;
+    // the network answer still refreshes the saved copy for next time.
+    const ignoreSearch = sameOrData, key = ignoreSearch ? u.origin + u.pathname : r, nav = r.mode === 'navigate';
+    const wait = u.origin === self.location.origin ? 2500 : 4000;
+    const cp = caches.open(APP);
+    let put = Promise.resolve();
+    const net = fetch(r).then(res => { if (res.ok) { const cl = res.clone(); put = cp.then(c => c.put(key, cl)).catch(() => {}); } return res; });
+    e.waitUntil(net.then(() => put, () => {}));
+    e.respondWith(cp.then(c => new Promise(resolve => {
+      let done = false;
+      const fin = v => { if (!done && v) { done = true; resolve(v); } };
+      const saved = async () => (await c.match(key, { ignoreSearch })) || (nav ? await c.match('./index.html') : null);
+      net.then(fin, async () => { fin((await saved()) || Response.error()); });
+      setTimeout(async () => fin(await saved()), wait);
+    })));
   }
 });
