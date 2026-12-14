@@ -1,0 +1,14 @@
+// Cloudflare Workers config for D'oh! Hunt Planner.
+// site/ is served as static files; worker/index.js runs first on every request to check the app password.
+{
+  "name": "dohinvaders",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}
