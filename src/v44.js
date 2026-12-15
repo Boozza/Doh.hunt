@@ -40,7 +40,7 @@ nav.onclick=e=>{const b=e.target.closest('button');if(b)navGo(b.dataset.n)};
 // nav height → sheet sizes
 function navH(){if(!MF.on)return 0;const r=nav.getBoundingClientRect();return r.height?Math.round(innerHeight-r.top+6):0}
 const _set=window.setSheet;
-window.setSheet=function(st){_set(st);if(!MF.on||innerWidth>=900)return;const nh=navH();H.style.setProperty('--nav-h',nh+'px');
+window.setSheet=function(st){_set(st);H.classList.toggle('mf-peek',MF.on&&st==='peek'&&innerWidth<900);if(!MF.on||innerWidth>=900)return;const nh=navH();H.style.setProperty('--nav-h',nh+'px');
   const hd=$('mf-handle'),q=P.querySelector('.mfquick');const peek=Math.round((hd?hd.offsetHeight:0)+(q&&getComputedStyle(q).display!=='none'?q.offsetHeight:0)+(H.classList.contains('nav-me')?ms.offsetHeight+6:0)+nh+4);
   let v=parseFloat(getComputedStyle(H).getPropertyValue('--sheet-h'))||0;
   if(st==='peek')v=peek;else if(st==='half')v=Math.max(v,peek+180);

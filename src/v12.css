@@ -38,3 +38,10 @@
 .v122ni{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--panel2,#141c3e);color:inherit;font:inherit;cursor:pointer}.v122ni b{color:var(--yellow)}
 
 .v12upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);z-index:3000;display:flex;align-items:center;gap:8px;width:min(520px,calc(100% - 16px));box-sizing:border-box;background:#0a0d1c;border:2px solid var(--yellow);border-radius:12px;padding:8px 10px;box-shadow:0 4px 18px #000a;font-size:15px}.v12upd span{flex:1}
+
+/* v12.2.4 · floating bottom bar: no sheet wrapped around it. Content scrolls under the bar; on the map the small sheet sits just above it */
+@media(max-width:899px){
+html.mf .panel{padding-bottom:var(--vfix,0px);transition:height .22s ease,bottom .22s ease}
+html.mf .panel .tabbody::after{content:'';display:block;flex:none;height:calc(var(--nav-h,76px) + 12px);pointer-events:none}
+html.mf.mf-peek .panel{bottom:var(--nav-h,76px);height:calc(var(--sheet-h) - var(--nav-h,76px));padding-bottom:0;border-bottom:1px solid var(--glass-b);border-radius:18px;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
+}
