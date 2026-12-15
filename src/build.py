@@ -73,7 +73,11 @@ head='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="v
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS" crossorigin="anonymous"></script>
-<style>html{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}</style>
+<script>try{if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('sa')}catch(e){}</script>
+<style>html{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}
+/* v12.2.3 · iOS 26 home-screen app (WebKit bug 301108): with the see-through status bar the page is laid out one status bar short and the strip under it is never drawn. A page that is a little taller than that short view makes iOS use the full screen. border-box keeps the page exactly one screen tall, so nothing scrolls. */
+html.sa{box-sizing:border-box;min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}
+@media (display-mode: standalone){html{box-sizing:border-box;min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}</style>
 </head><body>'''
 # v12: the web map draws from vector tiles, so the old canvas outlines (rails, roads, water, rivers) are left out of the web build
 DW=json.load(open('data.json'))
