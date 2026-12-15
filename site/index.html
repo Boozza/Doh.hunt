@@ -1474,7 +1474,7 @@ function setSave(t,c){const s=$('save');s.textContent=t;s.className='save '+(c||
 async function initDb(){
   try{ if(window.claude&&window.claude.use) db=await window.claude.use('db'); }catch(e){db=null}
   try{ const u=window.claude&&window.claude.use?await window.claude.use('user'):null; if(u){const c=await u.can('data.write'); if(c===false)canWrite=false;} }catch(e){_dl(e)}
-  if(!db){setSave('Saved on this device only (sync unavailable here).','warn');return}
+  if(!db){try{fetch(DATA_URL+'marriott.json?t='+Math.floor(Date.now()/3e5),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.cities){for(const [c,v] of Object.entries(j.cities)){if(v&&Array.isArray(v.hotels))MCD[c]={updated:v.updated,hotels:v.hotels}}mcMerge();if(city){mcRender();draw()}}}).catch(()=>{})}catch(e){}setSave('Saved on this device only (sync unavailable here).','warn');return}
   subscribe();
   db.collection('flashed').onSnapshot(s=>{s.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.ids)){allFlashed[d.id]=new Set(v.ids);try{localStorage.setItem('hp_fl_'+d.id,JSON.stringify(v.ids))}catch(e){_dl(e)}}});renderScore()},()=>{});
   db.collection('hotels').onSnapshot(s=>{s.docs.forEach(d=>{const v=d.data();try{localStorage.setItem('hp_hotel_'+d.id,JSON.stringify(v))}catch(e){_dl(e)}});if(city){const had=!!HOTEL;loadHotel();if(!had&&HOTEL)refresh()}},()=>{});
