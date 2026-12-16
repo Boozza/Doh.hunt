@@ -45,3 +45,10 @@ html.mf .panel{padding-bottom:var(--vfix,0px);transition:height .22s ease,bottom
 html.mf .panel .tabbody::after{content:'';display:block;flex:none;height:calc(var(--nav-h,76px) + 12px);pointer-events:none}
 html.mf.mf-peek .panel{bottom:var(--nav-h,76px);height:calc(var(--sheet-h) - var(--nav-h,76px));padding-bottom:0;border-bottom:1px solid var(--glass-b);border-radius:18px;left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
 }
+/* v12.2.5 · iPad and Mac (wide screens): the phone's bottom sheet no longer shapes the wide layout */
+@media(min-width:900px){
+html.mf .panel{bottom:12px;padding-bottom:0}
+html.mf .hunt{bottom:12px;padding-bottom:20px}
+html.mf .slv{max-height:calc(var(--vh,100vh) - var(--hb,60px) - 160px)}
+html.mf .wfloat{bottom:88px}
+}
