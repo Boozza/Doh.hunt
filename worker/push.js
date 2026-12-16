@@ -132,11 +132,11 @@ export function personal(watch, chg, fresh, nk) {
   const cs = [...cities];
   return { msg: { title: `📍 ${cs.length === 1 ? cs[0] : cs.length + ' of your cities'}: ${plural(lines.length, 'update')}`, body: lines.join('\n').slice(0, 300), url: '/#news', tag: 'mine' }, statusIds, newsKeys };
 }
-function newsMsg(fresh) { return fresh.length ? { title: fresh.length === 1 ? '📰 Invader news' : `📰 ${fresh.length} invader news items`, body: fresh.slice(0, 3).map(n => n.text).join('\n').slice(0, 220), url: '/#news', tag: 'news' } : null; }
+function newsMsg(fresh) { return fresh.length ? { title: fresh.length === 1 ? '📰 Invader news' : `📰 ${fresh.length} invader news items`, body: fresh.slice(0, 3).map(n => n.text).join('\n').slice(0, 220), url: '/#news-all', tag: 'news' } : null; }
 function statusMsg(chg) {
   if (!chg.length) return null;
   const by = {}; chg.forEach(([id, v]) => { const w = WORD[v.type] || v.type || 'changed'; (by[w] = by[w] || []).push(id); });
-  return { title: `👾 ${plural(chg.length, 'invader')} changed`, body: Object.entries(by).map(([w, ids]) => `${w}: ${ids.slice(0, 6).join(', ')}${ids.length > 6 ? ` +${ids.length - 6}` : ''}`).join('\n').slice(0, 220), url: '/#news', tag: 'status' };
+  return { title: `👾 ${plural(chg.length, 'invader')} changed`, body: Object.entries(by).map(([w, ids]) => `${w}: ${ids.slice(0, 6).join(', ')}${ids.length > 6 ? ` +${ids.length - 6}` : ''}`).join('\n').slice(0, 220), url: '/#news-all', tag: 'status' };
 }
 // Daily (cron): announce what is new in the public data since the last run, plus the weekly backup reminder on Sundays.
 export async function daily(env, when) {

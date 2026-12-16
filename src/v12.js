@@ -130,8 +130,10 @@ try{bkNote()}catch(e){_dl(e,'v12 bknote')}
     if($('v12-poff'))$('v12-poff').onclick=async()=>{try{const s=await cur();if(s){await post('unsub',{sub:s.toJSON()}).catch(x=>_dl(x,'push unsub'));await s.unsubscribe()}toast('Notifications are off');render()}catch(e){_dl(e,'push off');msg('Could not turn off: '+e.message,true)}}}
   d.addEventListener('toggle',()=>{if(d.open)render()});render().catch(e=>_dl(e,'push render'))}}
 // Opening from a notification: #news opens NEWS, #backup opens the backup buttons
-function v12open(h){try{if(h==='#news'){const t=$('t-news');if(t)t.click()}else if(h==='#backup'){const t=$('t-score');if(t)t.click();setTimeout(()=>{const b=$('bkup');if(b)b.scrollIntoView({block:'center'})},300)}}catch(e){_dl(e,'v12 open')}}
-if(/^#(news|backup)$/.test(location.hash)){const h=location.hash;setTimeout(()=>v12open(h),600);try{history.replaceState(null,'',location.pathname)}catch(x){}}
+// v12.2.6: alerts about any city open NEWS on Everywhere (#news-all); your-city alerts open My cities (#news)
+function v12nf(f){const b=document.querySelector('#nfilter button[data-f="'+f+'"]');if(b&&!b.classList.contains('on'))b.click()}
+function v12open(h){try{if(h==='#news'||h==='#news-all'){const t=$('t-news');if(t)t.click();v12nf(h==='#news-all'?'all':'mine')}else if(h==='#backup'){const t=$('t-score');if(t)t.click();setTimeout(()=>{const b=$('bkup');if(b)b.scrollIntoView({block:'center'})},300)}}catch(e){_dl(e,'v12 open')}}
+if(/^#(news|news-all|backup)$/.test(location.hash)){const h=location.hash;setTimeout(()=>v12open(h),600);try{history.replaceState(null,'',location.pathname)}catch(x){}}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',ev=>{const u=ev.data&&ev.data.doh==='open'&&ev.data.url;if(u)v12open(new URL(u).hash)});
 
 // ---------- Quick plan: start + time up top, the rest folded ----------
@@ -166,4 +168,17 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 // version line at the bottom of the Me page, so it is easy to see which version is open
 {const h=$('mehub');const put=()=>{if(!h.querySelector('.v12ver')){const p=document.createElement('p');p.className='note v12ver';p.style.cssText='margin:14px 0 4px;text-align:center';p.textContent='App version '+($('appver')?$('appver').textContent.trim():'');h.appendChild(p)}};
  if(h){new MutationObserver(put).observe(h,{childList:true});put()}}
+// ---------- v12.2.6 · My cities hides changes in other cities: say so, with one tap to see them ----------
+// A status alert covers every city, so a change in a city you never hunted was in the alert but not under My cities.
+{const _rnv=renderNews;renderNews=function(){_rnv();try{
+  if(nf!=='mine'||$('nopps').checked)return;
+  const mine=new Set(DATA.cities.filter(isMine).map(c=>c.code));
+  const d=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
+  const rec=Object.entries(NEWS.changes||{}).filter(([id,v])=>v&&v.date&&v.date>=d&&!mine.has(id.split('_')[0]));
+  if(!rec.length)return;
+  const ids=rec.sort((a,b)=>b[1].date.localeCompare(a[1].date)).map(([id])=>id);
+  const ul=$('newslist');const li=document.createElement('li');li.className='v126else';li._th=1;
+  li.innerHTML='<span class="d"></span><span class="note">'+(ids.length===1?'1 change':ids.length+' changes')+' this week in cities you haven\'t hunted ('+ids.slice(0,4).join(', ')+(ids.length>4?' …':'')+')</span><span><button class="btn" type="button">Show</button></span>';
+  li.querySelector('button').onclick=e=>{e.stopPropagation();v12nf('all')};
+  ul.prepend(li)}catch(e){_dl(e,'v126 news')}}}
 })();
